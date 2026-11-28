@@ -571,6 +571,110 @@ html:not(.native-switch) .switch:checked::after { background: var(--fill-ink); t
   .bar-value { padding-left: 0.25rem; }
 }
 
+/* ---------- Turntable ---------- */
+/* One record: its sleeve and disc, and a turntable to put it on. The turntable's parts are placed in
+   percentages of its own width, so that it scales. See src/turntable/model.ts for where the arm turns. */
+.app:has(.tt.sideways) { max-width: none; }
+.tt { display: flex; flex-direction: column; gap: 6px; overflow: hidden; padding: calc(env(safe-area-inset-top) + 4px) 1rem calc(env(safe-area-inset-bottom) + 10px); }
+.tt-head { display: flex; flex-shrink: 0; align-items: center; gap: 0.75rem; min-height: 48px; }
+.tt-head h2 { flex: 1; min-width: 0; font-size: 1.0625rem; }
+.tt-speed { min-height: 40px; padding: 0 0.875rem; font-size: 0.875rem; }
+.tt-speed[aria-pressed='true'] { background: var(--fill); border-color: var(--accent); color: var(--fill-ink); }
+.tt-stage { display: flex; flex: 1; min-height: 0; flex-direction: column; align-items: center; gap: 12px; }
+.tt.sideways .tt-stage { flex-direction: row; align-items: stretch; gap: 18px; }
+
+/* Held upright, the sleeve comes first, then the turntable, then the words and button under it. */
+.tt-picker { display: contents; }
+.tt.sideways .tt-picker { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 6px; }
+.tt-zone { order: 1; display: flex; flex: 1; align-items: center; justify-content: center; width: 100%; min-height: 0; }
+.tt-deck { order: 2; }
+.tt-info { order: 3; }
+.tt-actions { order: 4; }
+.tt-sleeve-wrap { position: relative; flex-shrink: 0; width: calc(var(--s, 160px) * 1.46); height: var(--s, 160px); }
+.tt-sleeve { position: absolute; inset: 0 auto auto 0; width: var(--s, 160px); height: var(--s, 160px); }
+.tt-cover { position: absolute; z-index: 2; inset: 0; border-radius: 4px; box-shadow: 0 10px 26px rgb(0 0 0 / 0.45); pointer-events: none; }
+.tt-cover .cover { height: 100%; }
+.tt-badge { position: absolute; left: 8px; bottom: 8px; padding: 3px 9px; border-radius: 11px; background: var(--text); color: var(--bg); font-size: 0.6875rem; font-weight: 700; }
+.tt-sleeve-disc { position: absolute; z-index: 1; left: 1.5%; top: 1.5%; width: 97%; height: 97%; translate: 0; cursor: grab; touch-action: none; transition: translate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.tt-sleeve-disc.is-out { translate: 46%; }
+.tt-sleeve-disc.is-away { visibility: hidden; }
+/* A hint, while the disc is still in its sleeve: it tugs towards the turntable. */
+.tt-stage[data-phase='place'] .tt-sleeve-disc.is-out:not(.is-away) { animation: tt-nudge 2.6s ease-in-out 1.4s 3; }
+@keyframes tt-nudge { 40%, 60% { translate: 56%; } }
+
+.tt-info { flex-shrink: 0; width: 100%; min-width: 0; }
+.tt-info h1 { font-size: 1.3125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-where { font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-hint { display: flex; align-items: baseline; gap: 10px; margin-top: 3px; color: var(--accent); font-size: 0.8125rem; font-weight: 600; }
+.tt-hint > span:first-child { display: flex; flex: 1; align-items: center; gap: 5px; min-width: 0; min-height: 1.3em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tt-hint > span:last-child { flex-shrink: 0; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.tt-playing svg { width: 13px; height: 13px; }
+.tt-bar { display: block; height: 3px; margin-top: 5px; border-radius: 2px; background: var(--line-strong); overflow: hidden; opacity: 0; transition: opacity 0.3s; }
+.tt-bar i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: var(--fill); }
+.tt-stage[data-phase='playing'] .tt-bar, .tt-stage[data-phase='done'] .tt-bar { opacity: 1; }
+.tt-actions { display: flex; flex-shrink: 0; width: 100%; gap: 8px; }
+.tt-actions .button { flex: 1; min-width: 0; padding: 0 0.75rem; white-space: nowrap; }
+
+/* A record seen from above. The grooves and label turn; the light on them stays where the lamp is. */
+.tt-disc { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 2px 6px rgb(0 0 0 / 0.5); filter: var(--art); }
+.tt-disc > i { position: absolute; inset: 0; border-radius: 50%; }
+.tt-disc > i::after { content: ''; position: absolute; inset: 33%; border-radius: 50%; background: radial-gradient(circle, var(--bg) 0 7%, transparent 8%), conic-gradient(from 20deg, var(--label) 0 78%, color-mix(in srgb, var(--label) 70%, #000) 78% 86%, var(--label) 86%); }
+.tt-disc::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 10deg, transparent 0 8%, rgb(255 255 255 / 0.16) 13%, transparent 19% 56%, rgb(255 255 255 / 0.1) 63%, transparent 70%); -webkit-mask: radial-gradient(circle, transparent 0 33%, #000 34%); mask: radial-gradient(circle, transparent 0 33%, #000 34%); pointer-events: none; }
+.tt-rings { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tt-rings circle { fill: none; }
+.tt-rim { stroke: rgb(255 255 255 / 0.14); stroke-width: 0.7; }
+.tt-ring { stroke: rgb(0 0 0 / 0.42); stroke-width: 0.5; }
+
+/* The turntable. */
+.tt-deck { position: relative; flex-shrink: 0; align-self: center; width: var(--d, 300px); height: var(--d, 300px); touch-action: none; }
+.tt-deck > * { position: absolute; }
+.tt-plinth { inset: 0; border-radius: 4.5%; background: linear-gradient(150deg, color-mix(in srgb, var(--surface) 82%, #fff 10%), color-mix(in srgb, var(--surface) 78%, #000)); box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 2px 0 rgb(255 255 255 / 0.12), 0 14px 34px rgb(0 0 0 / 0.45); }
+.tt-platter { left: 6%; top: 10%; width: 80%; height: 80%; border-radius: 50%; background: conic-gradient(#8d9097, #d8dade, #8d9097 25%, #cfd2d7 50%, #8d9097 75%, #d8dade, #8d9097); box-shadow: 0 3px 8px rgb(0 0 0 / 0.5); }
+.tt-mat { left: 8%; top: 12%; width: 76%; height: 76%; border-radius: 50%; background: repeating-radial-gradient(circle, #17171b 0 2px, #1c1c21 2px 4px); box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.4); }
+.tt-mat::before { content: ''; position: absolute; inset: 33%; border-radius: 50%; background: color-mix(in srgb, var(--fill) 55%, #17171b); opacity: 0.75; }
+.tt-mat span { position: absolute; top: 70%; width: 100%; text-align: center; color: rgb(255 255 255 / 0.55); font-size: calc(var(--d, 300px) * 0.033); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; transition: opacity 0.25s; }
+.tt-stage:not([data-phase='place']) .tt-mat span, .tt-deck.is-aiming .tt-mat span { opacity: 0; }
+.tt-target { left: 8%; top: 12%; width: 76%; height: 76%; border-radius: 50%; border: 2px dashed var(--accent); opacity: 0; transition: opacity 0.2s, background-color 0.2s; pointer-events: none; }
+.tt-stage[data-phase='place'] .tt-target { animation: tt-breathe 2.6s ease-in-out infinite; }
+.tt-deck.is-aiming .tt-target { animation: none; opacity: 0.6; }
+.tt-deck.is-over .tt-target { opacity: 1; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+@keyframes tt-breathe { 50% { opacity: 0.5; } }
+.tt-onplatter { left: 8%; top: 12%; width: 76%; height: 76%; }
+.tt-onplatter .tt-disc { cursor: pointer; }
+.tt-onplatter:empty { pointer-events: none; }
+.tt-spindle { left: 44.8%; top: 48.8%; width: 2.4%; height: 2.4%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #9a9da5 60%, #50525a); box-shadow: 0 1px 2px rgb(0 0 0 / 0.6); pointer-events: none; }
+.tt-rest { left: 88.2%; top: 73%; width: 3.6%; height: 8%; border-radius: 40% 40% 50% 50%; background: linear-gradient(90deg, #666a72, #c3c6cc, #666a72); box-shadow: 0 1px 3px rgb(0 0 0 / 0.55); pointer-events: none; }
+.tt-led { left: 5%; bottom: 3.6%; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: calc(var(--d, 300px) * 0.031); font-weight: 700; pointer-events: none; }
+.tt-led i { width: calc(var(--d, 300px) * 0.022); height: calc(var(--d, 300px) * 0.022); border-radius: 50%; background: var(--line-strong); transition: background-color 0.3s, box-shadow 0.3s; }
+.tt-deck.is-motor .tt-led i { background: #6ee7a0; box-shadow: 0 0 8px #6ee7a0; }
+.tt-knob { right: 5%; bottom: 3%; width: 8%; height: 8%; border-radius: 50%; background: conic-gradient(#555a62, #c9ccd2, #555a62, #c9ccd2, #555a62); box-shadow: 0 1px 3px rgb(0 0 0 / 0.6); pointer-events: none; }
+.tt-ripple { width: 12%; height: 12%; border: 2px solid var(--accent); border-radius: 50%; translate: -50% -50%; pointer-events: none; animation: tt-ripple 0.8s ease-out forwards; }
+@keyframes tt-ripple { from { scale: 0.25; opacity: 0.9; } to { scale: 1.5; opacity: 0; } }
+
+/* The tone arm is drawn straight down from its pivot, then turned about it. */
+.tt-arm-shadow { inset: 0; z-index: 6; pointer-events: none; filter: drop-shadow(0 calc(var(--d, 300px) * 0.005) calc(var(--d, 300px) * 0.006) rgb(0 0 0 / 0.5)); transition: filter 0.25s; }
+.tt-arm-shadow.is-lifted { filter: drop-shadow(0 calc(var(--d, 300px) * 0.028) calc(var(--d, 300px) * 0.02) rgb(0 0 0 / 0.32)); }
+.tt-arm { position: absolute; inset: 0; transform-origin: 90% 16%; rotate: 0deg; scale: 1; transition: scale 0.24s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.tt-arm.is-lifted { scale: 1.05; }
+.tt-arm.is-gliding { transition: rotate var(--glide, 0.8s) cubic-bezier(0.45, 0.05, 0.25, 1), scale 0.24s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.tt-arm svg, .tt-hub { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.tt-hub { z-index: 7; }
+.tt-grab { pointer-events: all; cursor: grab; fill: transparent; stroke: transparent; touch-action: none; }
+.tt-arm.is-lifted .tt-grab, .tt-deck.is-holding .tt-grab { cursor: grabbing; }
+.tt-arm [tabindex] { outline: none; }
+.tt-arm [tabindex]:focus-visible .tt-focus-ring { opacity: 1; }
+.tt-focus-ring { fill: none; stroke: var(--accent); stroke-width: 1; opacity: 0; }
+.tt-pulse { fill: none; stroke: var(--accent); stroke-width: 1.2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.tt-stage[data-phase='needle'] .tt-deck:not(.is-holding) .tt-pulse { animation: tt-pulse 1.6s ease-out infinite; }
+@keyframes tt-pulse { from { scale: 0.55; opacity: 0.95; } to { scale: 1.35; opacity: 0; } }
+
+/* The disc in your hand. */
+.tt-flyer { position: fixed; z-index: 80; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.tt-flyer .tt-disc { box-shadow: 0 16px 34px rgb(0 0 0 / 0.5); }
+
+/* The button that opens it, on the record's page. */
+.tt-launch svg { width: 20px; height: 20px; }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }

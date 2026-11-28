@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { discColor, grooves } from '../components/colors';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Cover } from '../components/Cover';
+import { TurntableIcon } from '../components/Icons';
 import { BackButton } from '../components/NavBar';
 import { Tracklist } from '../components/Tracklist';
 import { formatDate, formatMoney } from '../data/stats';
@@ -86,6 +87,11 @@ export function RecordDetail() {
           {editionLine || 'Special edition'}
         </p>
       )}
+
+      <Link className="button primary wide tt-launch" to={`/record/${record.id}/play`}>
+        <TurntableIcon />
+        Put it on the turntable
+      </Link>
     </>
   );
   const body = (
