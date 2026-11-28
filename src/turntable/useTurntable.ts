@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointer } from 'react';
 import { flushSync } from 'react-dom';
 import {
-  ARM_MAX, ARM_MIN, RECORD_RADIUS, SPIN_SPEED, SPINDLE, angleAtProgress, armAngleToward, needleAt, onRecord, progressAt,
+  ARM_MAX, ARM_MIN, RECORD_RADIUS, SPIN_SPEED, SPINDLE, angleAtProgress, armAngleToward, needleAt, onRecord, progressAt, trackAt,
   type Side,
 } from './model';
+
+/**
+ * What the turntable asks of the sound. `start` is called straight from the finger's
+ * lifting, which is how a phone agrees to play it, and again when the needle crosses
+ * into the next track. `speed` is how fast the side is being played.
+ */
+export interface Sound {
+  start: (track: number, speed: number) => void;
+  stop: () => void;
+}
 
 /** Where the disc is: in its sleeve, in your hand or on its way, or on the spindle. */
 export type Placement = 'sleeve' | 'carried' | 'platter';
@@ -41,7 +51,7 @@ const flyerCss = (f: Flyer) => `translate(${f.x - f.d / 2}px, ${f.y - f.d / 2}px
  * your hand, the arm, the spin) are set straight on their elements; only what the words
  * on the screen depend on goes through React.
  */
-export function useTurntable(side: Side, reduced: boolean) {
+export function useTurntable(side: Side, reduced: boolean, sound: Sound) {
   const deckRef = useRef<HTMLDivElement>(null);
   const sleeveDiscRef = useRef<HTMLDivElement>(null);
   const platterRef = useRef<HTMLDivElement>(null);
@@ -54,10 +64,11 @@ export function useTurntable(side: Side, reduced: boolean) {
   const [view, setView] = useState<View>({
     placement: 'sleeve', mode: 'rest', over: false, elapsed: 0, done: false, speed: 1, flyWidth: 0, flyAngle: 0, ripple: null, notice: '',
   });
-  const m = useRef({ ...view, angle: 0, omega: 0, p: 0, arm: 0 });
+  const m = useRef({ ...view, angle: 0, omega: 0, p: 0, arm: 0, track: -1 });
   const flyer = useRef<Flyer>({ x: 0, y: 0, s: 1, d: 1 });
-  const latest = useRef({ side, reduced });
-  latest.current = { side, reduced };
+  const latest = useRef({ side, reduced, sound });
+  latest.current = { side, reduced, sound };
+  const trackAtTime = (seconds: number) => trackAt(latest.current.side, seconds)?.index ?? -1;
   const timers = useRef({ glide: 0, home: 0, notice: 0, ripple: 0 });
   const alive = useRef(true);
 
@@ -136,6 +147,7 @@ export function useTurntable(side: Side, reduced: boolean) {
 
   /** Lifts the needle and carries the arm back to its rest. */
   function home(ms = 900) {
+    latest.current.sound.stop();
     set({ mode: 'home' });
     lifted(true);
     glide(0, ms);
@@ -152,6 +164,9 @@ export function useTurntable(side: Side, reduced: boolean) {
     const [x, y] = needleAt(m.current.arm);
     lifted(false);
     set({ mode: 'down', done: false, ripple: { id: Date.now(), x, y } });
+    // The track under the needle, from the moment it lands.
+    m.current.track = trackAtTime(m.current.p * latest.current.side.seconds);
+    if (m.current.track >= 0) latest.current.sound.start(m.current.track, m.current.speed);
     clearTimeout(timers.current.ripple);
     timers.current.ripple = window.setTimeout(() => alive.current && set({ ripple: null }), 900);
     if (!latest.current.reduced) platterRef.current?.animate([{ transform: 'scale(1)' }, { transform: 'scale(.992)' }, { transform: 'scale(1)' }], { duration: 280 });
@@ -174,6 +189,7 @@ export function useTurntable(side: Side, reduced: boolean) {
     if (e.button || !(e.target as Element).closest('.tt-grab')) return;
     e.preventDefault();
     stopGlide();
+    latest.current.sound.stop();
     const deck = deckRef.current!;
     const own = { id: e.pointerId, offset: m.current.arm - pointerAngle(e) };
     set({ mode: 'held', over: false });
@@ -355,7 +371,14 @@ export function useTurntable(side: Side, reduced: boolean) {
           setArm(angleAtProgress(s.p));
           setBar(s.p);
           const elapsed = Math.floor(s.p * current.seconds);
-          if (elapsed !== s.elapsed) set({ elapsed });
+          if (elapsed !== s.elapsed) {
+            set({ elapsed });
+            const track = trackAtTime(elapsed);
+            if (track !== s.track) {
+              s.track = track;
+              if (track >= 0) latest.current.sound.start(track, s.speed);
+            }
+          }
         }
       }
       frame = requestAnimationFrame(tick);
@@ -371,7 +394,14 @@ export function useTurntable(side: Side, reduced: boolean) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const toggleSpeed = () => set({ speed: m.current.speed === 1 ? 30 : 1 });
+  /** The sound only keeps pace at the real speed, so it stops when the side is sped up and returns with it. */
+  const toggleSpeed = () => {
+    const speed = m.current.speed === 1 ? 30 : 1;
+    set({ speed });
+    if (m.current.mode !== 'down') return;
+    if (speed === 1 && m.current.track >= 0) latest.current.sound.start(m.current.track, speed);
+    else latest.current.sound.stop();
+  };
 
   return {
     view,

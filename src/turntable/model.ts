@@ -70,6 +70,8 @@ export function armAngleToward(x: number, y: number): number {
 /* ---------- The side being played ---------- */
 
 export interface SideTrack {
+  /** Where the track is in the record's tracklist, which is how its preview is found. */
+  index: number;
   title: string;
   /** Seconds from the start of the side. */
   start: number;
@@ -106,10 +108,11 @@ export function firstSide(record: Pick<VinylRecord, 'id' | 'tracklist'>): Side {
   if (!group) return { label: 'Side A', seconds: guessedLength(record.id), known: false, tracks: [] };
   let start = 0;
   let known = false;
-  const tracks = group.tracks.map((track) => {
+  // The first side begins with the first track, so its tracks are the first ones of the tracklist.
+  const tracks = group.tracks.map((track, index) => {
     const length = parseDuration(track.duration);
     if (length) known = true;
-    const entry = { title: track.title, start, end: start + (length || GUESSED_TRACK) };
+    const entry = { index, title: track.title, start, end: start + (length || GUESSED_TRACK) };
     start = entry.end;
     return entry;
   });

@@ -3,6 +3,7 @@ import {
   ARM_MAX, FIRST_GROOVE, LAST_GROOVE, RECORD_RADIUS, angleAtProgress, angleForRadius, armAngleToward, clock, firstSide,
   needleAt, onRecord, parseDuration, progressAt, radiusAt, trackAt, trackRings,
 } from '../src/turntable/model';
+import { soundNote, type SoundState } from '../src/turntable/sound';
 
 const track = (position: string, title: string, duration = '') => ({ position, title, duration, artist: '' });
 
@@ -85,6 +86,10 @@ describe('the side that plays', () => {
     expect(side.tracks.map((t) => [t.title, t.start, t.end])).toEqual([['One', 0, 180], ['Two', 180, 450], ['Three', 450, 600]]);
   });
 
+  it('gives each track its place in the tracklist, which is where its preview is found', () => {
+    expect(firstSide(record).tracks.map((t) => t.index)).toEqual([0, 1, 2]);
+  });
+
   it('names the track playing at a time, including its first second and the end of the side', () => {
     const side = firstSide(record);
     expect(trackAt(side, 0)?.title).toBe('One');
@@ -124,5 +129,37 @@ describe('the side that plays', () => {
     const side = firstSide({ id: 'y', tracklist: [track('', 'One', '2:00'), track('', 'Two', '3:00')] });
     expect(side.label).toBe('Tracks');
     expect(side.seconds).toBe(300);
+  });
+});
+
+describe('what the screen says about the sound', () => {
+  const playing: SoundState = { speed: 1, muted: false, hasTracks: true, lookup: 'done', hasPreview: true, clip: 'playing', online: true };
+  const say = (patch: Partial<SoundState>) => soundNote({ ...playing, ...patch });
+
+  it('credits iTunes while a clip plays', () => {
+    expect(say({})).toBe('30-second preview, courtesy of iTunes');
+  });
+
+  it('says so when the side is sped up or sound is off, before anything else', () => {
+    expect(say({ speed: 30, lookup: 'loading' })).toMatch(/off at this speed/);
+    expect(say({ muted: true, hasPreview: false })).toBe('Sound is off');
+  });
+
+  it('explains a record with nothing to play', () => {
+    expect(say({ hasTracks: false })).toMatch(/No tracklist/);
+    expect(say({ hasPreview: false })).toBe('No preview of this track');
+    expect(say({ hasPreview: false, lookup: 'failed' })).toBe('Previews could not be loaded');
+    expect(say({ hasPreview: false, lookup: 'failed', online: false })).toBe('Previews need a connection');
+  });
+
+  it('waits for the search', () => {
+    expect(say({ lookup: 'loading', hasPreview: false })).toBe('Finding the preview…');
+  });
+
+  it('tells what the clip is doing', () => {
+    expect(say({ clip: 'loading' })).toBe('Loading the preview…');
+    expect(say({ clip: 'paused' })).toBe('Tap the speaker to hear it');
+    expect(say({ clip: 'failed' })).toBe('That preview could not be played');
+    expect(say({ clip: 'none' })).toMatch(/^Preview over/);
   });
 });

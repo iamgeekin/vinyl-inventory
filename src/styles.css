@@ -594,7 +594,7 @@ html:not(.native-switch) .switch:checked::after { background: var(--fill-ink); t
 .tt-sleeve { position: absolute; inset: 0 auto auto 0; width: var(--s, 160px); height: var(--s, 160px); }
 .tt-cover { position: absolute; z-index: 2; inset: 0; border-radius: 4px; box-shadow: 0 10px 26px rgb(0 0 0 / 0.45); pointer-events: none; }
 .tt-cover .cover { height: 100%; }
-.tt-badge { position: absolute; left: 8px; bottom: 8px; padding: 3px 9px; border-radius: 11px; background: var(--text); color: var(--bg); font-size: 0.6875rem; font-weight: 700; }
+.tt-badge { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 2px 8px; border-radius: 11px; background: var(--text); color: var(--bg); font-size: clamp(0.5625rem, calc(var(--s, 160px) * 0.07), 0.6875rem); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-sleeve-disc { position: absolute; z-index: 1; left: 1.5%; top: 1.5%; width: 97%; height: 97%; translate: 0; cursor: grab; touch-action: none; transition: translate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .tt-sleeve-disc.is-out { translate: 46%; }
 .tt-sleeve-disc.is-away { visibility: hidden; }
@@ -612,6 +612,7 @@ html:not(.native-switch) .switch:checked::after { background: var(--fill-ink); t
 .tt-bar { display: block; height: 3px; margin-top: 5px; border-radius: 2px; background: var(--line-strong); overflow: hidden; opacity: 0; transition: opacity 0.3s; }
 .tt-bar i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: var(--fill); }
 .tt-stage[data-phase='playing'] .tt-bar, .tt-stage[data-phase='done'] .tt-bar { opacity: 1; }
+.tt-sound { min-height: 1.35em; margin-top: 3px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-actions { display: flex; flex-shrink: 0; width: 100%; gap: 8px; }
 .tt-actions .button { flex: 1; min-width: 0; padding: 0 0.75rem; white-space: nowrap; }
 

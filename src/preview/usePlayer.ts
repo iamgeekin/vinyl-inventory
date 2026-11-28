@@ -52,6 +52,12 @@ export function usePlayer() {
     return (audio.current = player);
   };
 
+  const refused = (index: number) => (e: DOMException) => {
+    if (held.current !== index || e.name === 'AbortError') return;
+    // Refused because the tap was too long ago: another tap starts it.
+    setState((s) => ({ ...s, status: e.name === 'NotAllowedError' ? 'paused' : 'failed' }));
+  };
+
   /** Call straight from a tap: phones refuse to start sound otherwise. */
   const toggle = (index: number, url: string) => {
     const player = element();
@@ -64,12 +70,17 @@ export function usePlayer() {
       player.src = url;
       setState({ index, status: 'loading', progress: 0 });
     }
-    player.play().catch((e: DOMException) => {
-      if (held.current !== index || e.name === 'AbortError') return;
-      // Refused because the tap was too long ago: another tap starts it.
-      setState((s) => ({ ...s, status: e.name === 'NotAllowedError' ? 'paused' : 'failed' }));
-    });
+    player.play().catch(refused(index));
   };
 
-  return { ...state, toggle, stop };
+  /** Plays a clip from its beginning, even when it is the one already held. Also to be called from a tap. */
+  const start = (index: number, url: string) => {
+    const player = element();
+    held.current = index;
+    player.src = url;
+    setState({ index, status: 'loading', progress: 0 });
+    player.play().catch(refused(index));
+  };
+
+  return { ...state, toggle, start, stop };
 }

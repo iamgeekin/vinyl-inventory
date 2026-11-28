@@ -2,16 +2,20 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { createPortal } from 'react-dom';
 import { Link, useParams } from 'react-router-dom';
 import { Cover } from '../components/Cover';
-import { PlayIcon } from '../components/Icons';
+import { PlayIcon, SpeakerIcon, SpeakerOffIcon } from '../components/Icons';
 import { BackButton } from '../components/NavBar';
 import type { VinylRecord } from '../data/types';
+import type { Song } from '../preview/match';
+import { albumPreviews } from '../preview/previews';
+import { usePlayer } from '../preview/usePlayer';
 import { useApp } from '../state/AppContext';
 import { useCoverTheme } from '../theme/ThemeContext';
 import { PHONE_LANDSCAPE, useMediaQuery } from '../theme/useMediaQuery';
 import { useRecordColors } from '../theme/useRecordColors';
 import { Disc } from '../turntable/Disc';
 import { clock, firstSide, trackAt, trackRings, type Side } from '../turntable/model';
-import { useTurntable, type View } from '../turntable/useTurntable';
+import { soundNote } from '../turntable/sound';
+import { useTurntable, type Sound, type View } from '../turntable/useTurntable';
 
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 
@@ -37,7 +41,44 @@ function Player({ record }: { record: VinylRecord }) {
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const side = useMemo(() => firstSide(record), [record]);
   const rings = useMemo(() => trackRings(side), [side]);
-  const { view, refs, actions } = useTurntable(side, reduced);
+  const player = usePlayer();
+  const [muted, setMuted] = useState(false);
+  // The previews are looked up while the disc is being placed, so that they are ready for the needle.
+  const [lookup, setLookup] = useState<{ state: 'loading' | 'done' | 'failed'; songs: (Song | null)[] }>({ state: 'loading', songs: [] });
+  useEffect(() => {
+    let live = true;
+    albumPreviews(record).then(
+      (found) => live && setLookup({ state: 'done', songs: found.songs }),
+      () => live && setLookup({ state: 'failed', songs: [] }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [record]);
+
+  // The turntable calls these straight from a finger lifting, which is when a phone allows sound to start.
+  const now = useRef({ lookup, muted, player });
+  const sound = useMemo<Sound>(() => ({
+    start(track, speed) {
+      const { lookup: found, muted: off, player: p } = now.current;
+      const url = found.songs[track]?.previewUrl;
+      if (speed !== 1 || off || !url) p.stop();
+      else p.start(track, url);
+    },
+    stop: () => now.current.player.stop(),
+  }), []);
+  const { view, refs, actions } = useTurntable(side, reduced, sound);
+  now.current = { lookup, muted, player };
+
+  // Previews that arrive after the needle came down start then.
+  useEffect(() => {
+    if (lookup.state !== 'done' || view.mode !== 'down' || view.speed !== 1 || muted || player.index !== null) return;
+    const track = trackAt(side, view.elapsed);
+    if (track) sound.start(track.index, 1);
+    // Only when the search finishes; the clock moves on without it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookup.state]);
+
   const stageRef = useRef<HTMLDivElement>(null);
   const zoneRef = useRef<HTMLDivElement>(null);
   const [pulled, setPulled] = useState(false);
@@ -56,7 +97,8 @@ function Player({ record }: { record: VinylRecord }) {
     const fit = () => {
       const w = stage.clientWidth;
       const h = stage.clientHeight;
-      const deck = sideways ? Math.min(h, w * 0.58) : Math.min(w, h * 0.52);
+      // Upright on a short phone the turntable gives up a little, so that the sleeve is still big enough to see.
+      const deck = sideways ? Math.min(h, w * 0.58) : Math.min(w, h * (h < 640 ? 0.48 : 0.52));
       stage.style.setProperty('--d', `${Math.round(clamp(deck, 170, 420))}px`);
       stage.style.setProperty('--s', `${Math.round(clamp(Math.min(zone.clientHeight - 26, zone.clientWidth / 1.55), 88, 200))}px`);
     };
@@ -68,11 +110,34 @@ function Player({ record }: { record: VinylRecord }) {
   }, [sideways]);
 
   const { placement, mode } = view;
+  const underNeedle = trackAt(side, view.elapsed);
+  const note = mode !== 'down' ? '' : soundNote({
+    speed: view.speed,
+    muted,
+    hasTracks: side.tracks.length > 0,
+    lookup: lookup.state,
+    hasPreview: !!(underNeedle && lookup.songs[underNeedle.index]),
+    clip: underNeedle && player.index === underNeedle.index && player.status !== 'idle' ? player.status : 'none',
+    online: navigator.onLine,
+  });
+
+  /** The speaker: sound off and on, and a way to start a clip that the phone would not start by itself. */
+  const toggleSound = () => {
+    const track = underNeedle?.index;
+    if (!muted && mode === 'down' && player.status === 'paused' && track !== undefined) return sound.start(track, view.speed);
+    if (!muted) {
+      setMuted(true);
+      return player.stop();
+    }
+    setMuted(false);
+    const url = track === undefined ? undefined : lookup.songs[track]?.previewUrl;
+    if (mode === 'down' && view.speed === 1 && track !== undefined && url) player.start(track, url);
+  };
   const phase = placement !== 'platter' ? 'place' : mode === 'down' ? 'playing' : view.done ? 'done' : 'needle';
   const where = [record.artist, record.year].filter(Boolean).join(' · ');
   const editionLine = [record.edition.name, record.edition.color].filter(Boolean).join(' · ');
   const time = placement === 'platter' ? `${side.label} · ${clock(view.elapsed)} / ${side.known ? '' : '~'}${clock(side.seconds)}` : '';
-  const announcement = mode === 'down' ? `Playing ${trackAt(side, view.elapsed)?.title ?? record.title}` : placement === 'platter' ? 'The record is on the turntable' : '';
+  const announcement = mode === 'down' ? `Playing ${underNeedle?.title ?? record.title}. ${note}` : placement === 'platter' ? 'The record is on the turntable' : '';
 
   const flyer = placement === 'carried' && createPortal(
     <div ref={refs.flyerRef} className="tt-flyer" style={{ width: view.flyWidth, height: view.flyWidth }}>
@@ -86,8 +151,11 @@ function Player({ record }: { record: VinylRecord }) {
       <header className="tt-head">
         <BackButton parent={`/record/${record.id}`} />
         <h2>Turntable</h2>
+        <button type="button" className="round-button" aria-label="Sound" aria-pressed={!muted} onClick={toggleSound}>
+          {muted ? <SpeakerOffIcon /> : <SpeakerIcon />}
+        </button>
         <button type="button" className="button tt-speed" aria-pressed={view.speed !== 1} onClick={actions.toggleSpeed}
-          title="Plays the side faster, so that you can watch the arm travel">
+          title="Plays the side faster, so that you can watch the arm travel. Sound is off at that speed.">
           Speed {view.speed}×
         </button>
       </header>
@@ -114,6 +182,7 @@ function Player({ record }: { record: VinylRecord }) {
             <p className="muted tt-where">{where}{editionLine && <> · <span className="accent">{editionLine}</span></>}</p>
             <div className="tt-hint"><span>{hintFor(view, side, record)}</span><span>{time}</span></div>
             <span className="tt-bar"><i ref={refs.barRef} /></span>
+            <p className="tt-sound muted small">{note}</p>
           </div>
           <div className="tt-actions">
             <button type="button" className="button primary" onClick={placement === 'platter' ? actions.putBack : actions.placeByHand} disabled={placement === 'carried'}>
