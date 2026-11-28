@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Turntable</title>
+<link rel="stylesheet" href="../landscape-slider/shared/base.css">
+<style>
+  .stage { position: relative; display: flex; flex: 1; min-height: 0; gap: 18px; }
+
+  /* ---------- Left: choose a record ---------- */
+  .picker { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 6px; }
+  .crate { position: relative; flex: 1; min-height: 0; perspective: 900px; touch-action: none; cursor: grab;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 100%); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 100%); }
+  .sleeve { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); will-change: transform; }
+  .sleeve .cover { position: absolute; z-index: 2; inset: 0; border-radius: 4px; box-shadow: 0 10px 26px rgb(0 0 0 / .45); }
+  .sleeve .disc { z-index: 1; left: 1.5%; top: 1.5%; width: 97%; height: 97%; translate: calc(var(--out, 0) * 46%); pointer-events: none; }
+  .sleeve.is-front .disc { pointer-events: auto; cursor: grab; touch-action: none; }
+  .sleeve.on-deck .disc { visibility: hidden; }
+  .sleeve.on-deck .cover::after { content: 'On the turntable'; position: absolute; left: 8px; bottom: 8px; padding: 3px 9px; border-radius: 11px; background: var(--text); color: var(--bg); font-size: 11px; font-weight: 700; }
+  .sleeve.is-away .disc { visibility: hidden; }
+  /* A hint, while nothing is on the turntable yet: the disc tugs towards it. */
+  .stage[data-phase='place'] .sleeve.is-front:not(.is-away) .disc { animation: nudge 2.6s ease-in-out 1.4s 3; }
+  @keyframes nudge { 40% { left: 7%; } 60% { left: 7%; } }
+
+  .info { flex-shrink: 0; min-width: 0; padding-right: 4px; }
+  .info h2 { font: 600 21px/1.15 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .info p { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hint { display: flex; align-items: baseline; gap: 10px; margin-top: 3px; color: var(--accent); font-size: 13px; font-weight: 600; }
+  .hint > span:first-child { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .hint > span:last-child { flex-shrink: 0; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .bar { display: block; height: 3px; margin-top: 5px; border-radius: 2px; background: var(--line-strong); overflow: hidden; opacity: 0; transition: opacity .3s; }
+  .bar i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: var(--fill); }
+  .stage[data-phase='playing'] .bar, .stage[data-phase='done'] .bar { opacity: 1; }
+  .actions { display: flex; flex-shrink: 0; align-items: center; gap: 8px; }
+  .actions .button { flex: 1; min-width: 0; padding: 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .speed { min-height: 40px; padding: 0 14px; font-size: 14px; }
+  .speed[aria-pressed='true'] { background: var(--fill); border-color: var(--accent); color: var(--fill-ink); }
+
+  /* ---------- Right: the turntable ---------- */
+  .deck { position: relative; flex-shrink: 0; align-self: center; width: var(--d); height: var(--d); touch-action: none; }
+  .deck > * { position: absolute; }
+  .plinth { inset: 0; border-radius: 4.5%; background: linear-gradient(150deg, color-mix(in srgb, var(--surface) 82%, #fff 10%), color-mix(in srgb, var(--surface) 78%, #000)); box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 2px 0 rgb(255 255 255 / .12), 0 14px 34px rgb(0 0 0 / .45); }
+  .platter { left: 6%; top: 10%; width: 80%; height: 80%; border-radius: 50%; background: conic-gradient(#8d9097, #d8dade, #8d9097 25%, #cfd2d7 50%, #8d9097 75%, #d8dade, #8d9097); box-shadow: 0 3px 8px rgb(0 0 0 / .5); }
+  .mat { left: 8%; top: 12%; width: 76%; height: 76%; border-radius: 50%; background: repeating-radial-gradient(circle, #17171b 0 2px, #1c1c21 2px 4px); box-shadow: inset 0 0 0 2px rgb(0 0 0 / .4); display: flex; align-items: center; justify-content: center; }
+  .mat::before { content: ''; position: absolute; inset: 33%; border-radius: 50%; background: color-mix(in srgb, var(--fill) 55%, #17171b); opacity: .75; }
+  .mat span { position: absolute; top: 70%; width: 100%; text-align: center; color: rgb(255 255 255 / .55); font-size: calc(var(--d) * .033); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; transition: opacity .25s; }
+  .stage:not([data-phase='place']) .mat span, .deck.is-aiming .mat span { opacity: 0; }
+  .target { left: 8%; top: 12%; width: 76%; height: 76%; border-radius: 50%; border: 2px dashed var(--accent); opacity: 0; transition: opacity .2s, background-color .2s; pointer-events: none; }
+  .stage[data-phase='place'] .target { animation: breathe 2.6s ease-in-out infinite; }
+  .deck.is-aiming .target { animation: none; opacity: .6; }
+  .deck.is-over .target { opacity: 1; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  @keyframes breathe { 50% { opacity: .5; } }
+  .onplatter { left: 8%; top: 12%; width: 76%; height: 76%; }
+  .onplatter .disc, .flyer .disc { left: 0; top: 0; width: 100%; height: 100%; box-shadow: 0 2px 6px rgb(0 0 0 / .5); }
+  .onplatter .disc { cursor: pointer; }
+  .onplatter:empty { pointer-events: none; }
+  .gaps { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .gaps circle { fill: none; }
+  .spindle { left: 44.8%; top: 48.8%; width: 2.4%; height: 2.4%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #9a9da5 60%, #50525a); box-shadow: 0 1px 2px rgb(0 0 0 / .6); pointer-events: none; }
+  .ripple { width: 12%; height: 12%; border: 2px solid var(--accent); border-radius: 50%; translate: -50% -50%; pointer-events: none; animation: ripple .8s ease-out forwards; }
+  @keyframes ripple { from { scale: .25; opacity: .9; } to { scale: 1.5; opacity: 0; } }
+  .led { left: 5%; bottom: 3.6%; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: calc(var(--d) * .031); font-weight: 700; pointer-events: none; }
+  .led i { width: calc(var(--d) * .022); height: calc(var(--d) * .022); border-radius: 50%; background: var(--line-strong); transition: background-color .3s, box-shadow .3s; }
+  .deck.is-motor .led i { background: #6ee7a0; box-shadow: 0 0 8px #6ee7a0; }
+  .knob { right: 5%; bottom: 3%; width: 8%; height: 8%; border-radius: 50%; background: conic-gradient(#555a62, #c9ccd2, #555a62, #c9ccd2, #555a62); box-shadow: 0 1px 3px rgb(0 0 0 / .6); pointer-events: none; }
+  .rest { left: 88.2%; top: 73%; width: 3.6%; height: 8%; border-radius: 40% 40% 50% 50%; background: linear-gradient(90deg, #666a72, #c3c6cc, #666a72); box-shadow: 0 1px 3px rgb(0 0 0 / .55); pointer-events: none; }
+
+  /* The tone arm. It is drawn straight down from its pivot, then turned about the pivot. */
+  .arm-shadow { inset: 0; z-index: 6; pointer-events: none; filter: drop-shadow(0 calc(var(--d) * .005) calc(var(--d) * .006) rgb(0 0 0 / .5)); transition: filter .25s; }
+  .arm-shadow.is-lifted { filter: drop-shadow(0 calc(var(--d) * .028) calc(var(--d) * .02) rgb(0 0 0 / .32)); }
+  .arm { position: absolute; inset: 0; transform-origin: 90% 16%; rotate: 0deg; scale: 1; transition: scale .24s cubic-bezier(.3, 1.7, .5, 1); }
+  .arm.is-lifted { scale: 1.05; }
+  .arm.is-gliding { transition: rotate var(--glide, .8s) cubic-bezier(.45, .05, .25, 1), scale .24s cubic-bezier(.3, 1.7, .5, 1); }
+  .arm svg, .hub { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .hub { z-index: 7; }
+  .arm .grab { pointer-events: all; cursor: grab; fill: transparent; stroke: transparent; touch-action: none; }
+  .arm.is-lifted .grab, .deck.is-holding .grab { cursor: grabbing; }
+  .arm [tabindex]:focus-visible { outline: none; }
+  .arm [tabindex]:focus-visible .focus-ring { opacity: 1; }
+  .focus-ring { fill: none; stroke: var(--accent); stroke-width: 1; opacity: 0; }
+  .pulse { fill: none; stroke: var(--accent); stroke-width: 1.2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .stage[data-phase='needle'] .deck:not(.is-holding) .pulse { animation: pulse 1.6s ease-out infinite; }
+  @keyframes pulse { from { scale: .55; opacity: .95; } to { scale: 1.35; opacity: 0; } }
+
+  /* A phone at its narrowest, held sideways. */
+  @media (max-width: 720px) {
+    .head h1 small { display: none; }
+    .segmented button { min-width: 44px; padding: 0 8px; font-size: 13px; }
+    .speed { padding: 0 10px; }
+    .info h2 { font-size: 19px; }
+  }
+
+  /* The record while it is in your hand. */
+  .flyer { position: fixed; z-index: 80; left: 0; top: 0; pointer-events: none; will-change: transform; }
+  .flyer .disc { box-shadow: 0 16px 34px rgb(0 0 0 / .5); }
+</style>
+</head>
+<body>
+<main class="screen">
+  <header class="head">
+    <h1>Turntable <small data-f="count"></small></h1>
+    <div class="segmented" data-sorts></div>
+    <button class="button speed" type="button" data-speed aria-pressed="false" title="Plays the side faster so that you can see the arm travel">Speed 1×</button>
+    <button class="round" data-mode></button>
+  </header>
+
+  <div class="stage" data-phase="place">
+    <section class="picker">
+      <div class="crate" role="group" aria-label="Records. Swipe to choose one, then drag its disc onto the turntable."></div>
+      <div class="info">
+        <h2 data-f="title"></h2>
+        <p><b data-f="artist"></b> <span class="accent" data-f="edition"></span></p>
+        <div class="hint"><span data-hint></span><span data-time></span></div>
+        <span class="bar"><i></i></span>
+      </div>
+      <div class="actions">
+        <button class="round" type="button" data-step="-1"></button>
+        <button class="button primary" type="button" data-place>Place on turntable</button>
+        <button class="round" type="button" data-step="1"></button>
+      </div>
+    </section>
+
+    <section class="deck" aria-label="Turntable">
+      <div class="plinth"></div>
+      <div class="platter"></div>
+      <div class="mat"><span>Place<br>record</span></div>
+      <div class="target"></div>
+      <div class="onplatter"></div>
+      <div class="spindle"></div>
+      <div class="rest"></div>
+      <div class="led"><i></i>33⅓</div>
+      <div class="knob"></div>
+      <div class="arm-shadow">
+        <div class="arm">
+          <svg viewBox="0 0 100 100" aria-hidden="false">
+            <defs>
+              <linearGradient id="tube" x1="0" x2="1"><stop offset="0" stop-color="#9ea1a8"/><stop offset=".45" stop-color="#f1f2f4"/><stop offset="1" stop-color="#7d8088"/></linearGradient>
+              <linearGradient id="weight" x1="0" x2="1"><stop offset="0" stop-color="#3a3c42"/><stop offset=".4" stop-color="#8d9098"/><stop offset="1" stop-color="#2c2e33"/></linearGradient>
+            </defs>
+            <rect x="86.2" y="1.4" width="7.6" height="11" rx="2" fill="url(#weight)"/>
+            <rect x="89" y="11" width="2" height="6" fill="#80838b"/>
+            <rect x="88.9" y="14" width="2.2" height="52" rx="1.1" fill="url(#tube)"/>
+            <path d="M86.4 64.5h7.2l-.8 8.5-2.8 4.2-2.8-4.2z" fill="url(#tube)" stroke="#6c6f77" stroke-width=".35"/>
+            <path d="M93.4 67.5q4.2 1.2 3.6 5.6" fill="none" stroke="#b9bcc3" stroke-width="1.1" stroke-linecap="round"/>
+            <rect x="87.5" y="71" width="5" height="5.2" rx="1" fill="#25262b"/>
+            <circle cx="90" cy="76" r=".85" fill="#f0c36a"/>
+            <circle class="pulse" cx="90" cy="76" r="8"/>
+            <g tabindex="0" role="button" aria-label="Tonearm. Drag it onto the record, or press Enter to drop or lift the needle." data-arm>
+              <path class="grab" d="M90 18V70" stroke-width="9" stroke-linecap="round"/>
+              <circle class="grab" cx="90" cy="71" r="9.5"/>
+              <circle class="focus-ring" cx="90" cy="71" r="10.5"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <svg class="hub" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="90" cy="16" r="7.4" fill="url(#weight)" stroke="#9a9da4" stroke-width=".5"/>
+        <circle cx="90" cy="16" r="4.2" fill="#d9dbe0" stroke="#6e717a" stroke-width=".35"/>
+        <circle cx="90" cy="16" r="1.5" fill="#2c2e33"/>
+      </svg>
+    </section>
+  </div>
+</main>
+
+<script src="../landscape-slider/shared/records.js"></script>
+<script src="../landscape-slider/shared/core.js"></script>
+<script>
+(() => {
+  const D = window.Deck, S = D.state;
+  const $ = (q) => document.querySelector(q);
+  const stage = $('.stage'), crate = $('.crate'), deckEl = $('.deck'), arm = $('.arm'), armShadow = $('.arm-shadow');
+  const onPlatter = $('.onplatter'), armKey = $('[data-arm]'), placeBtn = $('[data-place]'), speedBtn = $('[data-speed]');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const deg = (r) => (r * 180) / Math.PI, rad = (d) => (d * Math.PI) / 180;
+
+  /* ---------- Geometry, in hundredths of the turntable's width ---------- */
+  const C = [46, 50];            // spindle
+  const P = [90, 16];            // arm pivot
+  const L = 60;                  // pivot to needle
+  const R_REC = 38, R_OUT = 36.5, R_IN = 15.5;   // record edge, first groove, last groove
+  const DIST = Math.hypot(P[0] - C[0], P[1] - C[1]);
+  const PHI_C = deg(Math.atan2(P[0] - C[0], C[1] - P[1]));     // arm angle that points at the spindle
+  /** The needle's place for an arm turned `phi` degrees from straight down. */
+  const needle = (phi) => [P[0] - L * Math.sin(rad(phi)), P[1] + L * Math.cos(rad(phi))];
+  const radiusAt = (phi) => { const [x, y] = needle(phi); return Math.hypot(x - C[0], y - C[1]); };
+  /** The arm angle that puts the needle at radius r from the spindle. */
+  const phiFor = (r) => PHI_C - deg(Math.acos(D.clamp((L * L + DIST * DIST - r * r) / (2 * L * DIST), -1, 1)));
+  const PHI_MAX = phiFor(R_IN - 0.4), PHI_MIN = -4;
+  const progressAt = (phi) => D.clamp((R_OUT - radiusAt(phi)) / (R_OUT - R_IN), 0, 0.985);
+
+  /* ---------- What is on the turntable ---------- */
+  const T = {
+    rec: null, mode: 'rest',   // rest · held (in your hand) · down (playing) · home (swinging back)
+    phi: 0, p: 0, dur: 1100, angle: 0, omega: 0, speed: 1, over: false, done: false,
+  };
+  let spinEl = null, sleeves = [], sleeveSize = 160, crateW = 300, crateH = 200;
+  let glideTimer = 0, motorOn = false, shownSecond = -1;
+
+  const durationOf = (r) => 17 * 60 + ([...r.id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 360);
+  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const live = (text) => { const el = $('#live'); if (el) el.textContent = text; };
+
+  /* ---------- The disc, drawn once for the sleeve, the flyer and the platter ---------- */
+  const GAPS = '<svg class="gaps" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="49.2" stroke="rgb(255 255 255 / .14)" stroke-width=".7"/>' +
+    [43.4, 38.8, 33.5, 28.3].map((r) => `<circle r="${r}" stroke="rgb(0 0 0 / .42)" stroke-width=".5"/>`).join('') + '</svg>';
+  const discFor = (r) => {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = D.discHtml(r);
+    const disc = wrap.firstElementChild;
+    disc.firstElementChild.insertAdjacentHTML('afterbegin', GAPS);
+    return disc;
+  };
+
+  /* ---------- Left: the crate of sleeves ---------- */
+  function build() {
+    crate.innerHTML = '';
+    sleeves = S.list.map((r) => {
+      const el = document.createElement('div');
+      el.className = 'sleeve';
+      el.dataset.id = r.id;
+      el.style.display = 'none';
+      el.append(discFor(r));
+      el.insertAdjacentHTML('beforeend', `<div class="cover"><img class="art" src="${r.img}" alt="${esc(r.title)} cover" draggable="false"></div>`);
+      crate.append(el);
+      return el;
+    });
+    markDeck();
+    size();
+    layoutCrate();
+    refresh();
+  }
+
+  function size() {
+    const h = stage.clientHeight, w = stage.clientWidth;
+    deckEl.style.setProperty('--d', Math.round(D.clamp(Math.min(h, w * 0.58), 170, 400)) + 'px');
+    crateW = crate.clientWidth;
+    crateH = crate.clientHeight;
+    sleeveSize = Math.round(D.clamp(Math.min(crateH - 26, crateW / 1.55), 88, 200));
+    crate.style.setProperty('--s', sleeveSize + 'px');
+  }
+
+  function layoutCrate() {
+    const s = sleeveSize, cx = crateW / 2 - s * 0.2, cy = crateH / 2, gap = s * 0.8;
+    sleeves.forEach((el, i) => {
+      const o = i - S.p, a = Math.abs(o);
+      if (a > 3.2) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+      if (el.style.display) el.style.display = '';
+      const x = Math.sign(o) * (a <= 1 ? a * gap : gap + (a - 1) * gap * 0.42);
+      const k = 1 - 0.3 * Math.min(a, 1) - 0.05 * D.clamp(a - 1, 0, 2);
+      el.style.transform = `translate(${cx + x - s / 2}px, ${cy - s / 2}px) scale(${k}) rotateY(${-Math.sign(o) * Math.min(a, 1) * 24}deg)`;
+      el.style.opacity = a <= 1 ? 1 - 0.2 * a : Math.max(0, 0.8 - 0.45 * (a - 1));
+      el.style.filter = `brightness(${1 - 0.4 * Math.min(a, 1)})`;
+      el.style.zIndex = 50 - Math.round(a * 10);
+      el.style.setProperty('--out', D.clamp(1.25 - 1.7 * a, 0, 1).toFixed(3));
+      el.classList.toggle('is-front', a < 0.2);
+    });
+  }
+
+  /** Which sleeve has had its disc taken to the turntable. */
+  function markDeck() { sleeves.forEach((el) => el.classList.toggle('on-deck', !!T.rec && el.dataset.id === T.rec.id)); }
+  const frontSleeve = () => sleeves[S.index];
+  const frontDisc = () => frontSleeve()?.querySelector('.disc');
+
+  /* ---------- Words and buttons ---------- */
+  function refresh() {
+    const here = D.record();
+    placeBtn.textContent = T.rec && T.rec.id === here.id ? 'Put back in sleeve' : T.rec ? 'Swap onto turntable' : 'Place on turntable';
+    const step = !T.rec ? 'place' : T.mode === 'down' ? 'playing' : T.done ? 'done' : 'needle';
+    stage.dataset.phase = step;
+    const hint = $('[data-hint]');
+    if (!T.rec) hint.textContent = 'Drag the disc onto the turntable';
+    else if (T.mode === 'held') hint.textContent = T.over ? `Let go to play from ${clock(T.p * T.dur)}` : 'Swing the needle over the record';
+    else if (T.mode === 'down') hint.innerHTML = `▶ ${esc(T.rec.title)}`;
+    else if (T.done) hint.textContent = 'End of side A. Drag the needle to replay';
+    else hint.textContent = 'Now drag the needle onto the record';
+    time(true);
+  }
+  function time(force) {
+    const at = Math.floor(T.p * T.dur);
+    if (!force && at === shownSecond) return;
+    shownSecond = at;
+    $('[data-time]').textContent = T.rec ? `Side A · ${clock(at)} / ${clock(T.dur)}` : '';
+    $('.bar i').parentElement.style.setProperty('--p', T.p.toFixed(4));
+  }
+
+  /* ---------- A record in flight ---------- */
+  const flyerCss = (f) => `translate(${f.x - f.d / 2}px, ${f.y - f.d / 2}px) scale(${f.s})`;
+  function makeFlyer(rec, d, x, y, s = 1, angle = 0) {
+    const el = document.createElement('div');
+    el.className = 'flyer';
+    el.style.width = el.style.height = d + 'px';
+    const disc = discFor(rec);
+    disc.firstElementChild.style.transform = `rotate(${angle}deg)`;
+    el.append(disc);
+    const f = { el, d, x, y, s };
+    el.style.transform = flyerCss(f);
+    document.body.append(el);
+    return f;
+  }
+  const moveFlyer = (f, x, y, s) => { Object.assign(f, { x, y, s }); f.el.style.transform = flyerCss(f); };
+  /** Glides a flyer to a new place. `fade` lets it vanish on arrival. */
+  function fly(f, to, ms = 320, { fade = false, easing = 'cubic-bezier(.2,.9,.25,1.12)' } = {}) {
+    const end = { ...f, ...to };
+    const a = f.el.animate([{ transform: flyerCss(f), opacity: 1 }, { transform: flyerCss(end), opacity: fade ? 0 : 1 }], { duration: reduced ? 0 : ms, easing, fill: 'forwards' });
+    return a.finished.then(() => { Object.assign(f, to); f.el.style.transform = flyerCss(f); a.cancel(); });
+  }
+
+  const deckRect = () => deckEl.getBoundingClientRect();
+  /** The platter's centre on screen, and how wide a record is there. */
+  function platter() {
+    const r = deckRect();
+    return { x: r.left + (r.width * C[0]) / 100, y: r.top + (r.height * C[1]) / 100, d: r.width * ((R_REC * 2) / 100) };
+  }
+  const aim = (on, over = false) => { deckEl.classList.toggle('is-aiming', on); deckEl.classList.toggle('is-over', on && over); };
+
+  /* ---------- Placing and removing a record ---------- */
+  /** Puts the record on the spindle and starts it as a still disc. */
+  function mount(rec) {
+    T.rec = rec; T.p = 0; T.angle = 0; T.omega = 0; T.done = false; T.dur = durationOf(rec);
+    const disc = discFor(rec);
+    onPlatter.replaceChildren(disc);
+    spinEl = disc.firstElementChild;
+    markDeck();
+    refresh();
+    live(`${rec.title} is on the turntable. Drag the needle onto it.`);
+  }
+
+  function settle() {
+    if (reduced) return;
+    onPlatter.animate([{ transform: 'scale(1.035)' }, { transform: 'scale(.994)', offset: .55 }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
+  }
+
+  /** Takes whatever is on the platter off it. `home` is the disc's sleeve, if it is in view. */
+  async function lift(toSleeve) {
+    const rec = T.rec;
+    if (!rec) return;
+    if (T.mode !== 'rest') home(900);
+    const p = platter();
+    const f = makeFlyer(rec, p.d, p.x, p.y, 1, T.angle);
+    onPlatter.replaceChildren();
+    spinEl = null; T.rec = null; T.mode = T.mode === 'home' ? 'home' : 'rest'; T.p = 0; T.done = false; T.omega = 0;
+    refresh();
+    const here = toSleeve && frontDisc();
+    if (here && frontSleeve().dataset.id === rec.id) {
+      const b = here.getBoundingClientRect();
+      const s = (b.width) / p.d;
+      await fly(f, { x: b.left + b.width / 2, y: b.top + b.height / 2, s }, 380);
+    } else {
+      const c = crate.getBoundingClientRect();
+      await fly(f, { x: c.left + c.width * 0.3, y: c.top + c.height / 2, s: 0.55 }, 380, { fade: true, easing: 'ease-in' });
+    }
+    f.el.remove();
+    markDeck();
+    refresh();
+  }
+
+  /** Flies a flyer onto the platter and leaves the record there. */
+  async function land(f, rec) {
+    const p = platter();
+    const old = T.rec;
+    if (old) lift(false);                         // the record that was there goes back to the crate
+    await fly(f, { x: p.x, y: p.y, s: p.d / f.d }, 300);
+    mount(rec);
+    f.el.remove();
+    aim(false);
+    settle();
+    if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(8);
+  }
+
+  /** Taps and the button: pick the front disc up and carry it over. */
+  async function placeFront() {
+    const rec = D.record(), sleeve = frontSleeve(), disc = frontDisc();
+    if (T.rec && T.rec.id === rec.id) return lift(true);
+    if (!disc || sleeve.classList.contains('is-away') || Math.abs(S.p - S.index) > 0.05) return;
+    const b = disc.getBoundingClientRect();
+    const f = makeFlyer(rec, b.width, b.left + b.width / 2, b.top + b.height / 2);
+    sleeve.classList.add('is-away');
+    await fly(f, { y: f.y - 10, s: 1.07 }, 140, { easing: 'ease-out' });
+    sleeve.classList.add('is-away');
+    await land(f, rec);
+    sleeve.classList.remove('is-away');
+  }
+
+  /* ---------- Dragging the front disc across ---------- */
+  crate.addEventListener('pointerdown', (e) => {
+    const disc = e.target.closest('.is-front .disc');
+    const sleeve = disc?.closest('.sleeve');
+    if (!disc || e.button || sleeve.classList.contains('on-deck') || sleeve.classList.contains('is-away')) return;
+    e.stopPropagation();                         // so that the crate does not swipe
+    D.stop();
+    const rec = D.record(), b = disc.getBoundingClientRect();
+    const own = { x: e.clientX, y: e.clientY, dx: e.clientX - (b.left + b.width / 2), dy: e.clientY - (b.top + b.height / 2), d: b.width, mode: null, f: null };
+    crate.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      if (!own.mode) {
+        const mx = ev.clientX - own.x, my = ev.clientY - own.y;
+        if (Math.hypot(mx, my) < 7) return;
+        if (mx > 0 && Math.abs(my) < mx * 1.7) {
+          // Towards the turntable: the disc comes with you.
+          own.mode = 'disc';
+          own.f = makeFlyer(rec, own.d, b.left + b.width / 2, b.top + b.height / 2);
+          sleeve.classList.add('is-away');
+        } else {
+          // Any other way it is a swipe of the crate that happened to begin on the disc.
+          Object.assign(own, { mode: 'swipe', from: S.p, v: 0, last: ev.clientX, time: ev.timeStamp });
+        }
+      }
+      if (own.mode === 'swipe') {
+        const dt = Math.max(1, ev.timeStamp - own.time);
+        own.v = 0.7 * ((own.last - ev.clientX) / dt) + 0.3 * own.v;
+        own.last = ev.clientX;
+        own.time = ev.timeStamp;
+        D.setP(own.from + (own.x - ev.clientX) / 110);
+        return;
+      }
+      // The nearer your finger comes, the bigger the disc grows, until it is the size it will be on the platter.
+      // The way you gripped it fades too, so that it ends up centred under your finger.
+      const p = platter(), near = Math.hypot(ev.clientX - p.x, ev.clientY - p.y);
+      const t = D.clamp(1 - (near - p.d * 0.3) / (p.d * 1.5), 0, 1), eased = t * t * (3 - 2 * t);
+      moveFlyer(own.f, ev.clientX - own.dx * (1 - eased), ev.clientY - own.dy * (1 - eased), lerp(1.06, p.d / own.d, eased));
+      own.over = near < p.d * 0.4;
+      aim(true, own.over);
+    };
+    const end = async (ev) => {
+      crate.removeEventListener('pointermove', move);
+      crate.removeEventListener('pointerup', end);
+      crate.removeEventListener('pointercancel', end);
+      if (!own.mode) return ev.type === 'pointerup' ? placeFront() : undefined;   // a tap
+      if (own.mode === 'swipe') {
+        const flung = ev.timeStamp - own.time < 80 ? (own.v * 150) / 110 : 0;
+        D.go(S.p + flung, 90 + Math.min(220, Math.abs(flung) * 30));
+        return;
+      }
+      if (ev.type === 'pointerup' && own.over) {
+        await land(own.f, rec);
+      } else {                                   // dropped short: it goes back where it came from
+        aim(false);
+        const nb = disc.getBoundingClientRect(), back = frontDisc() === disc;
+        await fly(own.f, { x: nb.left + nb.width / 2, y: nb.top + nb.height / 2, s: back ? nb.width / own.d : 1 }, 320);
+        own.f.el.remove();
+      }
+      sleeve.classList.remove('is-away');
+    };
+    crate.addEventListener('pointermove', move);
+    crate.addEventListener('pointerup', end);
+    crate.addEventListener('pointercancel', end);
+  }, true);
+
+  // A tap on the record on the platter takes it off again.
+  onPlatter.addEventListener('click', () => {
+    if (!T.rec) return;
+    if (T.mode === 'down' || T.mode === 'held') D.toast('Lift the needle first');
+    else lift(true);
+  });
+
+  /* ---------- The needle ---------- */
+  const setArm = (phi) => { T.phi = phi; arm.style.rotate = phi + 'deg'; };
+  const currentPhi = () => parseFloat(getComputedStyle(arm).rotate) || 0;
+  const angleOf = (e) => {
+    const r = deckRect();
+    return deg(Math.atan2(P[0] - ((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100 - P[1]));
+  };
+
+  /** Swings the arm to a spot. Without a duration it simply follows. */
+  function glide(phi, ms) {
+    clearTimeout(glideTimer);
+    arm.style.setProperty('--glide', ms + 'ms');
+    arm.classList.add('is-gliding');
+    setArm(phi);
+    glideTimer = setTimeout(() => arm.classList.remove('is-gliding'), ms + 60);
+  }
+  function stopGlide() {
+    clearTimeout(glideTimer);
+    const now = currentPhi();
+    arm.classList.remove('is-gliding');
+    setArm(now);
+  }
+  const lifted = (on) => { arm.classList.toggle('is-lifted', on); armShadow.classList.toggle('is-lifted', on); };
+
+  /** Lifts the needle and carries the arm back to its rest. */
+  function home(ms = 900) {
+    T.mode = 'home';
+    lifted(true);
+    glide(0, ms);
+    glideTimer = setTimeout(() => {
+      arm.classList.remove('is-gliding');
+      if (T.mode !== 'home') return;
+      T.mode = 'rest';
+      lifted(false);
+      refresh();
+    }, ms + 40);
+    refresh();
+  }
+
+  function drop() {
+    const [x, y] = needle(T.phi);
+    T.mode = 'down';
+    T.done = false;
+    lifted(false);
+    const ring = document.createElement('div');
+    ring.className = 'ripple';
+    ring.style.left = x + '%';
+    ring.style.top = y + '%';
+    deckEl.append(ring);
+    setTimeout(() => ring.remove(), 900);
+    if (!reduced) onPlatter.animate([{ transform: 'scale(1)' }, { transform: 'scale(.992)' }, { transform: 'scale(1)' }], { duration: 280 });
+    if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(10);
+    refresh();
+    live(`Playing ${T.rec.title}`);
+  }
+
+  function finish() {
+    T.p = 1; T.done = true;
+    home(1500);
+    live('End of side A');
+  }
+
+  arm.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.grab') || e.button) return;
+    e.preventDefault();
+    stopGlide();
+    const own = { id: e.pointerId, off: T.phi - angleOf(e) };
+    T.mode = 'held';
+    T.over = false;
+    lifted(true);
+    deckEl.classList.add('is-holding');
+    deckEl.setPointerCapture(e.pointerId);
+    refresh();
+    const move = (ev) => {
+      if (ev.pointerId !== own.id) return;
+      setArm(D.clamp(angleOf(ev) + own.off, PHI_MIN, PHI_MAX));
+      const r = radiusAt(T.phi), was = T.over;
+      T.over = !!T.rec && r <= R_REC + 1 && r >= R_IN - 2;
+      if (T.over) { T.p = progressAt(T.phi); time(); }
+      if (T.over !== was || T.over) refresh();
+    };
+    const end = (ev) => {
+      if (ev.pointerId !== own.id) return;
+      deckEl.removeEventListener('pointermove', move);
+      deckEl.removeEventListener('pointerup', end);
+      deckEl.removeEventListener('pointercancel', end);
+      deckEl.classList.remove('is-holding');
+      if (ev.type === 'pointerup' && T.over) drop();
+      else {
+        if (ev.type === 'pointerup' && T.phi > 3 && !T.rec) D.toast('Place a record on the turntable first');
+        if (T.phi > 0.5) home(T.phi > 6 ? 800 : 400);
+        else { T.mode = 'rest'; lifted(false); refresh(); }
+      }
+      T.over = false;
+    };
+    deckEl.addEventListener('pointermove', move);
+    deckEl.addEventListener('pointerup', end);
+    deckEl.addEventListener('pointercancel', end);
+  });
+
+  // The same, from the keyboard: Enter drops the needle at the start, or lifts it.
+  armKey.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (T.mode === 'down') home(900);
+      else if (T.mode === 'rest' && T.rec) {
+        stopGlide();
+        T.mode = 'held'; T.p = 0;
+        lifted(true);
+        glide(phiFor(R_OUT), 700);
+        setTimeout(() => T.mode === 'held' && drop(), 720);
+      }
+      else if (!T.rec) D.toast('Place a record on the turntable first');
+    } else if (T.mode === 'down' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      T.p = D.clamp(T.p + (e.key === 'ArrowRight' ? 0.05 : -0.05), 0, 0.985);
+      setArm(phiFor(R_OUT - T.p * (R_OUT - R_IN)));
+    }
+  });
+
+  /* ---------- The clock: spinning, tracking, finishing ---------- */
+  let last = 0;
+  function tick(now) {
+    const dt = Math.min(64, now - (last || now));
+    last = now;
+    const wanted = !!T.rec && (T.mode === 'down' || (T.mode === 'held' && T.phi > 3));
+    if (wanted !== motorOn) { motorOn = wanted; deckEl.classList.toggle('is-motor', wanted); }
+    const target = wanted && !reduced ? 200 : 0;           // 33⅓ turns a minute
+    T.omega += (target - T.omega) * (1 - Math.exp(-dt / (target > T.omega ? 520 : 1500)));
+    if (!target && T.omega < 0.4) T.omega = 0;
+    if (T.omega && spinEl) {
+      T.angle = (T.angle + (T.omega * dt) / 1000) % 360;
+      spinEl.style.transform = `rotate(${T.angle}deg)`;
+    }
+    if (T.mode === 'down') {
+      T.p += (dt / 1000) * (T.speed / T.dur);
+      if (T.p >= 1) finish();
+      else {
+        setArm(phiFor(R_OUT - T.p * (R_OUT - R_IN)));
+        time();
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- Wiring ---------- */
+  D.on('sort', build);
+  D.on('frame', layoutCrate);
+  D.on('focus', refresh);
+  // The crate is measured again whenever its height changes, e.g. when the hint line gets its text.
+  new ResizeObserver(() => { size(); layoutCrate(); }).observe(crate);
+  addEventListener('resize', () => { size(); layoutCrate(); });
+  placeBtn.addEventListener('click', placeFront);
+  speedBtn.addEventListener('click', () => {
+    T.speed = T.speed === 1 ? 30 : 1;
+    speedBtn.textContent = `Speed ${T.speed}×`;
+    speedBtn.setAttribute('aria-pressed', T.speed !== 1);
+  });
+  addEventListener('keydown', (e) => { if (e.key === ' ' && e.target === document.body) { e.preventDefault(); placeFront(); } });
+  D.drag(crate, {
+    perItem: 110,
+    onTap: (target) => {
+      const el = target.closest('.sleeve');
+      if (!el) return;
+      const i = sleeves.indexOf(el);
+      if (i !== S.index) D.go(i);
+      else if (!target.closest('.disc')) D.open();
+    },
+  });
+  // The buttons and the speed switch sit beside the crate, so their taps are their own.
+  D.start();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
