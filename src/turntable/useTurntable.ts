@@ -35,6 +35,10 @@ export interface View {
   flyAngle: number;
   ripple: { id: number; x: number; y: number } | null;
   notice: string;
+  /** Which side of the record is up. */
+  sideIndex: number;
+  /** The record is being turned over. */
+  flipping: boolean;
 }
 
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
@@ -51,7 +55,7 @@ const flyerCss = (f: Flyer) => `translate(${f.x - f.d / 2}px, ${f.y - f.d / 2}px
  * your hand, the arm, the spin) are set straight on their elements; only what the words
  * on the screen depend on goes through React.
  */
-export function useTurntable(side: Side, reduced: boolean, sound: Sound) {
+export function useTurntable(sides: Side[], reduced: boolean, sound: Sound) {
   const deckRef = useRef<HTMLDivElement>(null);
   const sleeveDiscRef = useRef<HTMLDivElement>(null);
   const platterRef = useRef<HTMLDivElement>(null);
@@ -63,11 +67,13 @@ export function useTurntable(side: Side, reduced: boolean, sound: Sound) {
 
   const [view, setView] = useState<View>({
     placement: 'sleeve', mode: 'rest', over: false, elapsed: 0, done: false, speed: 1, flyWidth: 0, flyAngle: 0, ripple: null, notice: '',
+    sideIndex: 0, flipping: false,
   });
+  const side = sides[view.sideIndex] ?? sides[0];
   const m = useRef({ ...view, angle: 0, omega: 0, p: 0, arm: 0, track: -1 });
   const flyer = useRef<Flyer>({ x: 0, y: 0, s: 1, d: 1 });
-  const latest = useRef({ side, reduced, sound });
-  latest.current = { side, reduced, sound };
+  const latest = useRef({ side, sides, reduced, sound });
+  latest.current = { side, sides, reduced, sound };
   const trackAtTime = (seconds: number) => trackAt(latest.current.side, seconds)?.index ?? -1;
   const timers = useRef({ glide: 0, home: 0, notice: 0, ripple: 0 });
   const alive = useRef(true);
@@ -186,7 +192,7 @@ export function useTurntable(side: Side, reduced: boolean, sound: Sound) {
   };
 
   const grabArm = (e: ReactPointer<HTMLElement>) => {
-    if (e.button || !(e.target as Element).closest('.tt-grab')) return;
+    if (e.button || m.current.flipping || !(e.target as Element).closest('.tt-grab')) return;
     e.preventDefault();
     stopGlide();
     latest.current.sound.stop();
@@ -285,7 +291,7 @@ export function useTurntable(side: Side, reduced: boolean, sound: Sound) {
 
   /** Takes the record off the spindle and slides it back into its sleeve. */
   async function putBack() {
-    if (m.current.placement !== 'platter') return;
+    if (m.current.placement !== 'platter' || m.current.flipping) return;
     if (m.current.mode !== 'rest') home(900);
     const p = platter();
     flyer.current = { x: p.x, y: p.y, s: 1, d: p.d };
@@ -296,6 +302,37 @@ export function useTurntable(side: Side, reduced: boolean, sound: Sound) {
     const b = sleeveDisc();
     await fly({ x: b.x, y: b.y, s: b.d / p.d }, 380);
     if (alive.current) set({ placement: 'sleeve' });
+  }
+
+  /**
+   * Turns the record over to the next side: the needle lifts, and the disc tips up on its edge, changes
+   * sides while it is edge-on, and tips back down. After the last side comes the first again.
+   */
+  async function flip() {
+    const s = m.current;
+    const { sides: all } = latest.current;
+    if (s.placement !== 'platter' || s.mode === 'held' || s.flipping || all.length < 2) return;
+    set({ flipping: true });
+    if (s.mode !== 'rest') home(900);
+    const next = (s.sideIndex + 1) % all.length;
+    const el = platterRef.current!;
+    const tipped = (turn: number) => `perspective(900px) rotateY(${turn}deg) scale(${turn ? 1.07 : 1})`;
+    const ms = latest.current.reduced ? 0 : 260;
+    const up = el.animate([{ transform: tipped(0) }, { transform: tipped(90) }], { duration: ms, easing: 'ease-in', fill: 'forwards' });
+    try {
+      await up.finished;
+    } catch {
+      return;
+    }
+    if (!alive.current) return;
+    Object.assign(s, { p: 0, track: -1 });
+    setBar(0);
+    flushSync(() => set({ sideIndex: next, elapsed: 0, done: false, over: false }));
+    const down = el.animate([{ transform: tipped(-90) }, { transform: tipped(0) }], { duration: ms, easing: 'ease-out' });
+    up.cancel();
+    await down.finished.catch(() => undefined);
+    if (alive.current) set({ flipping: false });
+    vibrate(8);
   }
 
   /** Dragging the disc: a tap carries it over by itself. */
@@ -405,7 +442,9 @@ export function useTurntable(side: Side, reduced: boolean, sound: Sound) {
 
   return {
     view,
+    /** The side that is up. */
+    side,
     refs: { deckRef, sleeveDiscRef, platterRef, spinRef, armRef, armShadowRef, flyerRef, barRef },
-    actions: { grabDisc, grabArm, armKey, placeByHand, putBack, toggleSpeed },
+    actions: { grabDisc, grabArm, armKey, placeByHand, putBack, flip, toggleSpeed },
   };
 }

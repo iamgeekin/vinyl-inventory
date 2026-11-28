@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { createPortal } from 'react-dom';
 import { Link, useParams } from 'react-router-dom';
 import { Cover } from '../components/Cover';
-import { PlayIcon, SpeakerIcon, SpeakerOffIcon } from '../components/Icons';
+import { FlipIcon, PlayIcon, SpeakerIcon, SpeakerOffIcon } from '../components/Icons';
 import { BackButton } from '../components/NavBar';
 import type { VinylRecord } from '../data/types';
 import type { Song } from '../preview/match';
@@ -13,14 +13,14 @@ import { useCoverTheme } from '../theme/ThemeContext';
 import { PHONE_LANDSCAPE, useMediaQuery } from '../theme/useMediaQuery';
 import { useRecordColors } from '../theme/useRecordColors';
 import { Disc } from '../turntable/Disc';
-import { clock, firstSide, trackAt, trackRings, type Side } from '../turntable/model';
+import { clock, recordSides, sideLetter, trackAt, trackRings, type Side } from '../turntable/model';
 import { soundNote } from '../turntable/sound';
 import { useTurntable, type Sound, type View } from '../turntable/useTurntable';
 
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 
 /** The line under the title that says what to do next, or what is playing. */
-function hintFor(view: View, side: Side, record: VinylRecord): ReactNode {
+function hintFor(view: View, side: Side, sides: Side[], record: VinylRecord): ReactNode {
   if (view.notice) return view.notice;
   if (view.placement !== 'platter') return 'Drag the disc onto the turntable';
   if (view.mode === 'held') return view.over ? `Let go to play from ${clock(view.elapsed)}` : 'Swing the needle over the record';
@@ -32,15 +32,18 @@ function hintFor(view: View, side: Side, record: VinylRecord): ReactNode {
       </>
     );
   }
-  if (view.done) return 'End of side. Drag the needle to replay';
+  if (view.done) {
+    return sides.length > 1
+      ? `End of ${side.label}. Turn it over`
+      : 'End of side. Drag the needle to replay';
+  }
   return 'Now drag the needle onto the record';
 }
 
 function Player({ record }: { record: VinylRecord }) {
   const sideways = useMediaQuery(PHONE_LANDSCAPE);
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const side = useMemo(() => firstSide(record), [record]);
-  const rings = useMemo(() => trackRings(side), [side]);
+  const sides = useMemo(() => recordSides(record), [record]);
   const player = usePlayer();
   const [muted, setMuted] = useState(false);
   // The previews are looked up while the disc is being placed, so that they are ready for the needle.
@@ -67,8 +70,11 @@ function Player({ record }: { record: VinylRecord }) {
     },
     stop: () => now.current.player.stop(),
   }), []);
-  const { view, refs, actions } = useTurntable(side, reduced, sound);
+  const { view, side, refs, actions } = useTurntable(sides, reduced, sound);
   now.current = { lookup, muted, player };
+  const rings = useMemo(() => trackRings(side), [side]);
+  const mark = sideLetter(side);
+  const another = sides[(view.sideIndex + 1) % sides.length];
 
   // Previews that arrive after the needle came down start then.
   useEffect(() => {
@@ -110,6 +116,8 @@ function Player({ record }: { record: VinylRecord }) {
   }, [sideways]);
 
   const { placement, mode } = view;
+  // At the end of a side the obvious next thing is to turn the record over.
+  const flipFirst = placement === 'platter' && sides.length > 1 && view.done;
   const underNeedle = trackAt(side, view.elapsed);
   const note = mode !== 'down' ? '' : soundNote({
     speed: view.speed,
@@ -137,11 +145,11 @@ function Player({ record }: { record: VinylRecord }) {
   const where = [record.artist, record.year].filter(Boolean).join(' · ');
   const editionLine = [record.edition.name, record.edition.color].filter(Boolean).join(' · ');
   const time = placement === 'platter' ? `${side.label} · ${clock(view.elapsed)} / ${side.known ? '' : '~'}${clock(side.seconds)}` : '';
-  const announcement = mode === 'down' ? `Playing ${underNeedle?.title ?? record.title}. ${note}` : placement === 'platter' ? 'The record is on the turntable' : '';
+  const announcement = mode === 'down' ? `Playing ${underNeedle?.title ?? record.title}. ${note}` : placement === 'platter' ? `The record is on the turntable, ${side.label} up` : '';
 
   const flyer = placement === 'carried' && createPortal(
     <div ref={refs.flyerRef} className="tt-flyer" style={{ width: view.flyWidth, height: view.flyWidth }}>
-      <Disc record={record} rings={rings} angle={view.flyAngle} />
+      <Disc record={record} rings={rings} angle={view.flyAngle} mark={mark} />
     </div>,
     document.body,
   );
@@ -167,7 +175,7 @@ function Player({ record }: { record: VinylRecord }) {
               <div className="tt-sleeve">
                 <div className={`tt-sleeve-disc${pulled ? ' is-out' : ''}${placement === 'sleeve' ? '' : ' is-away'}`}
                   ref={refs.sleeveDiscRef} onPointerDown={actions.grabDisc}>
-                  <Disc record={record} rings={rings} />
+                  <Disc record={record} rings={rings} mark={mark} />
                 </div>
                 <div className="tt-cover">
                   <Cover record={record} />
@@ -180,12 +188,18 @@ function Player({ record }: { record: VinylRecord }) {
           <div className="tt-info">
             <h1>{record.title}</h1>
             <p className="muted tt-where">{where}{editionLine && <> · <span className="accent">{editionLine}</span></>}</p>
-            <div className="tt-hint"><span>{hintFor(view, side, record)}</span><span>{time}</span></div>
+            <div className="tt-hint"><span>{hintFor(view, side, sides, record)}</span><span>{time}</span></div>
             <span className="tt-bar"><i ref={refs.barRef} /></span>
             <p className="tt-sound muted small">{note}</p>
           </div>
           <div className="tt-actions">
-            <button type="button" className="button primary" onClick={placement === 'platter' ? actions.putBack : actions.placeByHand} disabled={placement === 'carried'}>
+            {placement === 'platter' && sides.length > 1 && (
+              <button type="button" className={flipFirst ? 'button primary' : 'button'} onClick={actions.flip} disabled={view.flipping || mode === 'held'}>
+                <FlipIcon />
+                Flip to {another.label}
+              </button>
+            )}
+            <button type="button" className={flipFirst ? 'button' : 'button primary'} onClick={placement === 'platter' ? actions.putBack : actions.placeByHand} disabled={placement === 'carried' || view.flipping}>
               {placement === 'platter' ? 'Put back in sleeve' : 'Place on turntable'}
             </button>
           </div>
@@ -197,7 +211,7 @@ function Player({ record }: { record: VinylRecord }) {
           <div className="tt-mat"><span>Place<br />record</span></div>
           <div className="tt-target" />
           <div className="tt-onplatter" ref={refs.platterRef} onClick={() => mode === 'rest' && actions.putBack()}>
-            {placement === 'platter' && <Disc record={record} rings={rings} spinRef={refs.spinRef} />}
+            {placement === 'platter' && <Disc record={record} rings={rings} spinRef={refs.spinRef} mark={mark} />}
           </div>
           <div className="tt-spindle" />
           <div className="tt-rest" />

@@ -2,7 +2,7 @@
 
 A way to play a record from the collection: choose a record, put its disc on a turntable, then drag the needle onto it. It sits beside the app and changes nothing in it. The records are invented (the app's eight samples and 52 more); nothing is saved or sent, and there is no sound.
 
-**This was the first sketch.** The app now has a turntable of its own, opened from a record's page, for one record at a time (see **Turntable** in the main README). It drops the crate of sleeves and the sort buttons, plays the record's real first side, and plays the 30-second preview of the track under the needle.
+**This was the first sketch.** The app now has a turntable of its own, opened from a record's page, for one record at a time (see **Turntable** in the main README). It drops the crate of sleeves and the sort buttons, plays the record's real sides, with a flip between them, and plays the 30-second preview of the track under the needle.
 
 **Open `index.html` in a browser.** It is made for a phone held sideways: narrow the window to about 844 × 390, or use the browser's phone view. It reuses the shelf mockups' files in `../landscape-slider/shared`, so keep the two folders together.
 

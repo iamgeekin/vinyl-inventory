@@ -74,6 +74,13 @@ export const TurntableIcon = icon(
     <path d="M18 6.500v6.500l-1.500 2.500" />
   </>,
 );
+/** Turning a record over. */
+export const FlipIcon = icon(
+  <>
+    <path d="M4 11a8 8 0 0 1 14-4.500M20 13a8 8 0 0 1-14 4.500" />
+    <path d="M18.500 3v4h-4M5.500 21v-4h4" />
+  </>,
+);
 export const PlayIcon = icon(<path d="M8 5.500v13l11-6.500z" fill="currentColor" />);
 const speaker = <path d="M4 9.500v5h3.500l5 4v-13l-5 4z" />;
 export const SpeakerIcon = icon(<>{speaker}<path d="M16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11" /></>);

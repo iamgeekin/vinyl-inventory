@@ -102,21 +102,31 @@ function guessedLength(id: string): number {
   return 17 * 60 + (hash % 360);
 }
 
-/** The first side of a record, with its tracks and how long each plays. */
-export function firstSide(record: Pick<VinylRecord, 'id' | 'tracklist'>): Side {
-  const group = groupBySide(record.tracklist)[0];
-  if (!group) return { label: 'Side A', seconds: guessedLength(record.id), known: false, tracks: [] };
-  let start = 0;
-  let known = false;
-  // The first side begins with the first track, so its tracks are the first ones of the tracklist.
-  const tracks = group.tracks.map((track, index) => {
-    const length = parseDuration(track.duration);
-    if (length) known = true;
-    const entry = { index, title: track.title, start, end: start + (length || GUESSED_TRACK) };
-    start = entry.end;
-    return entry;
+/** Every side of a record, with its tracks and how long each plays. A record with no tracklist has one guessed side. */
+export function recordSides(record: Pick<VinylRecord, 'id' | 'tracklist'>): Side[] {
+  const groups = groupBySide(record.tracklist);
+  if (!groups.length) return [{ label: 'Side A', seconds: guessedLength(record.id), known: false, tracks: [] }];
+  let before = 0;
+  return groups.map((group) => {
+    let start = 0;
+    let known = false;
+    const first = before;
+    before += group.tracks.length;
+    const tracks = group.tracks.map((track, i) => {
+      const length = parseDuration(track.duration);
+      if (length) known = true;
+      // `index` counts from the start of the whole record, which is how a track's preview is found.
+      const entry = { index: first + i, title: track.title, start, end: start + (length || GUESSED_TRACK) };
+      start = entry.end;
+      return entry;
+    });
+    return { label: group.side, seconds: Math.max(60, start), known, tracks };
   });
-  return { label: group.side, seconds: Math.max(60, start), known, tracks };
+}
+
+/** The letter on a side's label: "A" for "Side A", and nothing for tracks that are not on sides. */
+export function sideLetter(side: Pick<Side, 'label'>): string {
+  return /^Side ([A-Z]{1,2})$/.exec(side.label)?.[1] ?? '';
 }
 
 /** The track playing `seconds` into the side. */
