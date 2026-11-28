@@ -10,6 +10,7 @@ import { Search } from './pages/Search';
 import { Settings } from './pages/Settings';
 import { Shelf } from './pages/Shelf';
 import { Stats } from './pages/Stats';
+import { Turntable } from './pages/Turntable';
 import { AppProvider, useApp } from './state/AppContext';
 import { useTheme } from './theme/ThemeContext';
 import { PHONE_LANDSCAPE, useMediaQuery } from './theme/useMediaQuery';
@@ -55,6 +56,7 @@ function Layout() {
             <Route path="/new" element={<EditRecord />} />
             <Route path="/record/:id" element={<RecordDetail />} />
             <Route path="/record/:id/edit" element={<EditRecord />} />
+            <Route path="/record/:id/play" element={<Turntable />} />
             <Route path="/stats" element={<Stats />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/discogs" element={<Discogs />} />

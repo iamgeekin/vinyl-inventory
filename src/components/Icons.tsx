@@ -65,7 +65,26 @@ export const MoonIcon = icon(<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500
 export const NightIcon = icon(
   <><path d="M18 15.500A8 8 0 0 1 8.500 6a8 8 0 1 0 9.500 9.500z" fill="currentColor" /><path d="M17 3v5M14.500 5.500h5" /></>,
 );
+/** A record on a turntable, with the arm over it. */
+export const TurntableIcon = icon(
+  <>
+    <rect x="3" y="3.5" width="18" height="17" rx="3" />
+    <circle cx="10.500" cy="12" r="4.500" />
+    <circle cx="10.500" cy="12" r="0.900" fill="currentColor" />
+    <path d="M18 6.500v6.500l-1.500 2.500" />
+  </>,
+);
+/** Turning a record over. */
+export const FlipIcon = icon(
+  <>
+    <path d="M4 11a8 8 0 0 1 14-4.500M20 13a8 8 0 0 1-14 4.500" />
+    <path d="M18.500 3v4h-4M5.500 21v-4h4" />
+  </>,
+);
 export const PlayIcon = icon(<path d="M8 5.500v13l11-6.500z" fill="currentColor" />);
+const speaker = <path d="M4 9.500v5h3.500l5 4v-13l-5 4z" />;
+export const SpeakerIcon = icon(<>{speaker}<path d="M16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11" /></>);
+export const SpeakerOffIcon = icon(<>{speaker}<path d="M16.500 9.500l5 5M21.500 9.500l-5 5" /></>);
 export const PauseIcon = icon(<path d="M8.500 5.500v13M15.500 5.500v13" />, 3);
 export const PreviousIcon = icon(<path d="M14 6l-6 6 6 6" />);
 export const NextIcon = icon(<path d="M10 6l6 6-6 6" />);

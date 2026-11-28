@@ -118,7 +118,7 @@ A record's page shows when the album first came out, which for a reissue differs
 
 ## Track previews
 
-On a record's page, each track has a play button for a 30-second clip. Clips come from Apple's public search service: no account, key or subscription is needed, and nothing is saved.
+On a record's page, each track has a play button for a 30-second clip. The turntable plays the same clips (see **Turntable**). Clips come from Apple's public search service: no account, key or subscription is needed, and nothing is saved.
 
 - Opening a record sends its artist and title to Apple to find the clips.
 - Tracks are matched by name. Live, remix and demo versions are only matched when your tracklist names them that way.
@@ -126,6 +126,22 @@ On a record's page, each track has a play button for a 30-second clip. Clips com
 - Previews need a connection, and some releases are not listed.
 - Spotify is offered as a search link only, because its service does not give previews to new apps without a server.
 - Apple allows previews for promoting its store, which is why a link to Apple Music sits beside them. Check Apple's current terms before using this in anything beyond a personal app.
+
+## Turntable
+
+On a record's page, **Put it on the turntable** opens a turntable for that one record.
+
+1. **Place it.** Drag the disc out of its sleeve onto the platter. It grows as it nears, and a dashed ring shows where to drop it. A tap on the disc, or **Place on turntable**, carries it over for you. Let go short of the platter and the disc returns to its sleeve.
+2. **Drop the needle.** Pick up the arm and swing it out over the record. The platter spins up as the arm moves in, and a line under the title says where the needle would start. Let go over the grooves to play from there; the arm then travels inwards as the side plays.
+3. **Stop.** Drag the arm off the record, or let the side end: the arm lifts, swings home and the platter slows to a stop. **Put back in sleeve**, or a tap on the record while the arm is at rest, takes it off.
+
+The side that plays comes from the record's tracklist, which groups tracks into sides by the letter that starts their position (A1, A2, B1…). Its length is the sum of the track times, the rings on the disc are where each track begins, and the line under the title names the track under the needle. A track with no time counts as four minutes, and a record with no tracklist has one side of a steady 17 to 23 minutes, shown as approximate.
+
+**Flip.** When the record on the platter has more than one side, **Flip to Side B** turns it over: the needle lifts and the sound stops, the disc tips up on its edge, changes sides while it is edge-on, and tips back down, with the new side's letter on its label, its own length, rings and tracks. A record with more sides, such as a double album, steps through them in order (A, B, C, D) and then comes round to the first. At the end of a side the flip button becomes the main button. The side that is up stays up if you put the record back in its sleeve. A record with one side, or no tracklist, has nothing to flip to.
+
+**Sound.** The needle plays the 30-second preview of the track it comes down on, on either side, found the same way as the previews on the record's page (see **Track previews**), and the page credits iTunes while one plays. A preview is only a clip: when it ends the record goes on turning in silence until the needle reaches the next track, whose preview then starts by itself. A track with no preview stays quiet, and a note under the progress bar says why. Lifting the needle, moving it, or leaving the page stops the sound. The speaker button at the top turns sound off and on; if the phone refuses to start a clip, it starts it.
+
+**Speed 1× / 30×** plays the side thirty times faster, so that you can watch the arm travel and see the side end. Sound is off at 30×, because a clip cannot keep up, and comes back at 1×. Both ways of holding the phone work. The arm can also be used from the keyboard: Tab to it, then Enter drops or lifts the needle, and the left and right arrows move along the side. With reduced motion turned on in the phone's settings, the platter stays still.
 
 ## Where data lives
 
@@ -205,6 +221,7 @@ A record's page has a sideways layout too, under the same condition. The back bu
 | `src/lookup` | Discogs, MusicBrainz and iTunes |
 | `src/discogs` | Sending records to a Discogs collection |
 | `src/preview` | Matching and playing track previews |
+| `src/turntable` | The turntable's geometry, the side it plays and what it says about the sound, and the dragging and spinning |
 | `src/scan` | Barcode camera, text reading, artwork and thumbnails |
 | `src/search` | Collection search |
 | `src/theme` | Colours from covers, light, dark and night |
