@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { searchReleases, type LookupResult } from '../../lookup/lookup';
 import { useApp } from '../../state/AppContext';
+import { useWishResults } from '../wishlist/WishHeart';
 import { Candidates } from './Candidates';
 import { usePicker } from './usePicker';
 
@@ -13,6 +14,7 @@ export function TypeTab() {
   const [busy, setBusy] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const { pick, busyKey, error } = usePicker();
+  const wishlist = useWishResults();
   useEffect(() => () => abort.current?.abort(), []);
 
   const submit = async (e: FormEvent) => {
@@ -49,7 +51,7 @@ export function TypeTab() {
       </p>
       {error && <p className="error" role="alert">{error}</p>}
       {result?.problems.map((p) => <p key={p} className="error small">{p}</p>)}
-      {result && <Candidates candidates={result.candidates} onPick={pick} busyKey={busyKey} />}
+      {result && <Candidates candidates={result.candidates} onPick={pick} busyKey={busyKey} {...wishlist} />}
     </div>
   );
 }

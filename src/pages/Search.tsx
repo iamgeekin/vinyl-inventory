@@ -47,7 +47,7 @@ const SOURCES = [
 export function Search() {
   const { records } = useApp();
   const hold = useHold();
-  const { openMenu } = useRecordActions();
+  const { openMenu, askDelete } = useRecordActions();
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const tab = TABS.find((t) => t === params.get('show')) ?? 'all';
@@ -167,7 +167,7 @@ export function Search() {
             <section>
               <h2 className="section-label">Albums</h2>
               {results.albums.map(({ record, terms }) => (
-                <SwipeRow record={record} key={record.id}>
+                <SwipeRow key={record.id} edit={`/record/${record.id}/edit`} onRemove={() => askDelete(record)}>
                   <Link className="result" to={`/record/${record.id}`} draggable={false} {...hold(() => openMenu(record))}>
                     <span className="result-main">
                       <Cover record={record} alt="" />

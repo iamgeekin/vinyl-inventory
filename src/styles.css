@@ -118,6 +118,8 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .large-head > * { min-width: 0; }
 .large-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 0.75rem; min-height: 44px; }
 .large-row h1 { font-size: 2rem; }
+/* At the largest text sizes the buttons beside a title wrap instead of running off the side. */
+.large-row .head-actions, .large-row .segmented { flex-shrink: 1; min-width: 0; max-width: 100%; }
 
 .nav-marker { flex-shrink: 0; height: 1px; margin-bottom: -1px; }
 .navbar { position: sticky; top: 0; z-index: 10; flex-shrink: 0; padding: env(safe-area-inset-top) 1rem 0; border-bottom: 0.5px solid transparent; }
@@ -247,15 +249,48 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .result-foot { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0 0.75rem 0.625rem calc(0.75rem + 68px + 0.875rem); margin-top: -0.375rem; }
 mark { background: transparent; color: var(--accent); }
 
-/* A result with a button of its own, which takes the place of the arrow. */
+/* A result with buttons of its own, which take the place of the arrow. */
 .candidates > li.with-action { position: relative; }
-.with-action .result-main { padding-right: 6.25rem; }
+.with-action .result-main { padding-right: 4.25rem; }
+.with-action:has(.quick-add) .result-main { min-height: calc(96px + 1.5rem); padding-right: 6.25rem; }
 .with-action .result-main::after { content: none; }
 .dialog .row > .button.primary { background: var(--fill); }
-.button.quick-add { position: absolute; top: 50%; right: 0.75rem; min-width: 4.75rem; padding: 0 0.875rem; font-size: 0.9375rem; transform: translateY(-50%); }
+.result-actions { position: absolute; top: 50%; right: 0.75rem; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; transform: translateY(-50%); }
+.button.quick-add { min-width: 4.75rem; padding: 0 0.875rem; font-size: 0.9375rem; }
 .button.quick-add:not(.primary) { background: var(--bg); color: var(--accent); }
-.button.quick-add:active { transform: translateY(-50%) scale(0.96); }
-.button.quick-add:disabled:active { transform: translateY(-50%); }
+.round-button.heart { background: var(--bg); }
+.round-button.heart[aria-pressed='true'] { box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+/* ---------- Wishlist ---------- */
+.wish-list { display: flex; flex-direction: column; gap: 1.25rem; padding: 0.5rem 1rem 2rem; }
+.wish-list section { display: flex; flex-direction: column; }
+.summary { padding: 0 0.875rem; color: var(--muted); font-size: 0.875rem; }
+.summary + section { margin-top: -0.5rem; }
+.rows { overflow: hidden; border-radius: 16px; background: var(--surface); }
+/* A hairline between rows, starting where the words do. */
+.rows > * + *::before { content: ''; position: absolute; z-index: 1; top: 0; left: calc(0.75rem + 64px + 0.75rem); right: 0; border-top: 0.5px solid var(--line-strong); }
+.wish { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; padding-right: 0.75rem; background: var(--surface); }
+.wish:has(.wish-open:active) { background: color-mix(in srgb, var(--surface) 88%, var(--text)); }
+/* At large text sizes the button drops below the words instead of squeezing them. */
+.wish-open { display: flex; flex: 1 1 13.5rem; align-items: center; gap: 0.75rem; min-width: 0; padding: 0.75rem 0 0.75rem 0.75rem; color: var(--text); text-decoration: none; }
+.wish-open > .cover { flex-shrink: 0; width: 64px; border-radius: 6px; }
+.wish-words { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.wish-price { font-size: 0.875rem; font-weight: 700; }
+.wish > .button { margin: 0.5rem 0 0.5rem auto; padding: 0 0.875rem; background: var(--bg); color: var(--accent); font-size: 0.9375rem; }
+.empty-sleeve { display: flex; align-items: center; justify-content: center; width: 112px; height: 112px; border: 2px dashed var(--accent); border-radius: 8px; color: var(--accent); }
+.empty-sleeve svg { width: 44px; height: 44px; }
+
+/* A scan or search that finds something wished for, above the rest of the results. */
+.card.match { border: 1.5px solid var(--accent); }
+.match-flag { display: flex; align-items: center; gap: 0.5rem; color: var(--accent); font-weight: 700; }
+.match-flag svg { flex-shrink: 0; width: 20px; height: 20px; }
+.match-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.875rem; }
+.match-row > .cover { flex-shrink: 0; width: 88px; }
+.match-row > div { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.match-price { font-size: 1.125rem; font-weight: 800; }
+/* Too small for lettering, as in the search results. */
+.wish-open > .cover-blank, .sheet-item > .cover-blank { background: radial-gradient(circle, var(--bg) 0 4%, var(--accent) 5% 20%, transparent 21%), repeating-radial-gradient(circle, var(--line-strong) 0 2px, var(--line) 2px 4px) !important; }
+.wish-open > .cover-blank > span, .sheet-item > .cover-blank > span { display: none; }
 
 /* ---------- Record page ---------- */
 .hero { position: relative; flex-shrink: 0; height: min(300px, 42dvh); overflow: hidden; background: var(--glow); }
@@ -264,7 +299,8 @@ mark { background: transparent; color: var(--accent); }
 .disc { filter: var(--art); }
 .disc::after { content: ''; position: absolute; inset: 34%; border-radius: 50%; background: var(--fill); }
 .hero-bar { position: absolute; z-index: 1; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; pointer-events: none; }
-.hero-bar > * { pointer-events: auto; background: color-mix(in srgb, var(--bg) 85%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.8); backdrop-filter: blur(16px) saturate(1.8); color: var(--text); overflow-wrap: normal; }
+.hero-actions { display: flex; gap: 0.5rem; }
+.hero-bar > :not(.hero-actions), .hero-actions > * { pointer-events: auto; background: color-mix(in srgb, var(--bg) 85%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.8); backdrop-filter: blur(16px) saturate(1.8); color: var(--text); overflow-wrap: normal; }
 .detail-body { display: flex; flex-direction: column; gap: 0.875rem; padding: 1rem 1.25rem calc(2rem + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
 .title-block h1 { font-size: 2rem; }
 .edition { display: flex; align-items: center; gap: 0.5rem; color: var(--accent); font-size: 0.875rem; font-weight: 600; }
@@ -277,7 +313,7 @@ mark { background: transparent; color: var(--accent); }
 /* Grouped lists, as in iPhone Settings and Music. */
 .side ol, .details { padding: 0 0.875rem; border-radius: 16px; background: var(--surface); }
 .side li:last-child, .details > div:last-child { border-bottom: 0; }
-.side li { display: flex; gap: 0.75rem; align-items: center; min-height: 52px; padding: 0.25rem 0; border-bottom: 0.5px solid var(--line-strong); }
+.side li { display: flex; flex-wrap: wrap; gap: 0 0.75rem; align-items: center; min-height: 52px; padding: 0.25rem 0; border-bottom: 0.5px solid var(--line-strong); }
 .pos { min-width: 1.75rem; font-size: 0.8125rem; }
 .tracklist, .previews { display: flex; flex-direction: column; gap: 0.25rem; }
 .listen { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
@@ -295,6 +331,12 @@ mark { background: transparent; color: var(--accent); }
 .details > div { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; padding: 0.5rem 0; border-bottom: 0.5px solid var(--line-strong); font-size: 0.9375rem; }
 .details dd { text-align: right; }
 
+/* A wish's page: only an outline where the disc would be. */
+.disc.is-wanted { border: 2px dashed var(--fill-ink); background: transparent; box-shadow: none; filter: none; }
+.disc.is-wanted::after { border: 2px dashed var(--fill-ink); background: none; }
+.edition svg { flex-shrink: 0; width: 18px; height: 18px; }
+.actions.in-card { flex-shrink: 0; background: var(--surface); }
+
 /*
  * A phone held sideways: the record stays on the left (Back, Edit, cover with its disc
  * slid out as on the sideways shelf, title) and everything else scrolls beside it.
@@ -306,12 +348,14 @@ mark { background: transparent; color: var(--accent); }
 .detail-side::-webkit-scrollbar { display: none; }
 .detail-side .hero-bar { position: static; flex-shrink: 0; pointer-events: auto; }
 /* Not over artwork here, so the buttons take the card colour. */
-.detail-side .hero-bar > * { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.detail-side .hero-bar > :not(.hero-actions), .detail-side .hero-actions > * { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .detail-side .hero { flex: none; width: var(--sleeve); height: var(--sleeve); margin: 12px 0 0 6px; overflow: visible; background: none; }
 /* The glow stops short of the title, so it never changes what the text is read against. */
 .detail-side .hero::before { content: ''; position: absolute; inset: -16% -40%; background: radial-gradient(closest-side, var(--glow), transparent); opacity: 0.5; pointer-events: none; }
 .detail-side .hero > .cover { width: 100%; height: 100%; border-radius: 4px; box-shadow: 0 8px 20px rgb(0 0 0 / 0.35); }
 .detail-side .disc { top: 3%; left: 3%; height: 94%; transform: translateX(40%); }
+/* Beside the cover the outline sits on the page, not on the glow. */
+.detail-side .disc.is-wanted, .detail-side .disc.is-wanted::after { border-color: var(--accent); }
 .detail-heading { position: relative; display: flex; flex-direction: column; gap: 0.25rem; margin-top: 1.25rem; }
 .detail-heading .title-block h1 { font-size: 1.5rem; }
 .detail.sideways .detail-body { flex: 1; min-width: 0; min-height: 0; gap: 0.625rem; padding: 12px 0.25rem calc(1.25rem + env(safe-area-inset-bottom)) 0.25rem; overflow-y: auto; overscroll-behavior: contain; }
@@ -393,9 +437,9 @@ html:not(.native-switch) .switch:checked::after { background: var(--fill-ink); t
 /* Sideways drags are the app's; up and down still scrolls. */
 .pulled-swipe, .pulled-swipe *, .spines, .spines *, .swipe-row, .swipe-row * { touch-action: pan-y; }
 /* A long press opens the app's menu in place of Safari's link preview and text selection. */
-.spine, .covers a, .pulled, .result { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.spine, .covers a, .pulled, .result, .wish-open { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* Otherwise dragging a picture with a mouse carries off a copy of it. */
-.pulled img, .result img, .covers img { -webkit-user-drag: none; pointer-events: none; }
+.pulled img, .result img, .covers img, .wish-open img { -webkit-user-drag: none; pointer-events: none; }
 .covers a, .spine { transition: transform 0.18s ease; }
 .covers a:active { transform: scale(0.95); }
 
@@ -426,7 +470,7 @@ html:not(.native-switch) .switch:checked::after { background: var(--fill-ink); t
 .menu::backdrop { background: rgb(0 0 0 / 0.45); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .menu > * { flex-shrink: 0; border-radius: 22px; background: var(--surface); box-shadow: inset 0 0 0 0.5px var(--line-strong), 0 16px 48px rgb(0 0 0 / 0.35); }
 .menu-preview { display: flex; flex-direction: column; align-items: center; padding: 1rem; text-align: center; overflow-wrap: anywhere; }
-.menu-preview > .cover { width: min(11rem, 28dvh); margin-bottom: 0.75rem; }
+.menu-preview > .cover { width: min(11rem, 28dvh); max-width: 100%; margin-bottom: 0.75rem; }
 .menu-title { font: 600 1.125rem/1.25 var(--serif); }
 .menu-list { overflow: hidden; }
 .menu-list button { display: block; width: 100%; min-height: 50px; padding: 0 1.25rem; border: 0; background: transparent; text-align: left; }
@@ -438,14 +482,46 @@ html:not(.native-switch) .switch:checked::after { background: var(--fill-ink); t
 @media (max-height: 560px) { .menu-preview > .cover { display: none; } }
 
 /* ---------- Dialog ---------- */
-.dialog { width: min(19rem, calc(100% - 3rem)); padding: 1.375rem 1rem 1rem; border: 0; border-radius: 32px; background: var(--surface); box-shadow: inset 0 0 0 0.5px var(--line-strong), 0 20px 60px rgb(0 0 0 / 0.4); color: var(--text); text-align: center; }
+.dialog { width: min(19rem, calc(100% - 3rem)); padding: 1.375rem 1rem 1rem; border: 0; border-radius: 32px; background: var(--surface); box-shadow: inset 0 0 0 0.5px var(--line-strong), 0 20px 60px rgb(0 0 0 / 0.4); color: var(--text); text-align: center; overflow-wrap: anywhere; }
 .dialog[open] { animation: alert-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .dialog::backdrop { background: rgb(0 0 0 / 0.5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .dialog h2 { font-size: 1.125rem; }
 .dialog > * + * { margin-top: 0.5rem; }
-.dialog .row { flex-wrap: nowrap; margin-top: 1.25rem; }
-.dialog .row > .button { flex: 1; min-height: 48px; padding: 0 0.5rem; border-radius: 24px; background: var(--bg); }
+.dialog .row { margin-top: 1.25rem; }
+/* Side by side while they fit, and one above the other when they do not, as in an iPhone alert. */
+.dialog .row > .button { flex: 1 1 6.5rem; min-width: 0; min-height: 48px; padding: 0 0.5rem; border-radius: 24px; background: var(--bg); }
 @keyframes alert-in { from { transform: scale(1.12); opacity: 0; } }
+
+/* ---------- Sheets ---------- */
+.sheet { position: fixed; top: calc(env(safe-area-inset-top) + 12px); right: 0; bottom: 0; left: 0; width: 100%; max-width: 40rem; height: auto; max-height: none; margin: 0 auto; padding: 0; border: 0; border-radius: 32px 32px 0 0; background: var(--bg); box-shadow: 0 -10px 40px rgb(0 0 0 / 0.4); color: var(--text); overflow-y: auto; overscroll-behavior: contain; outline: none; transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sheet[open] { animation: sheet-up 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sheet.is-dragging { transition: none; }
+.sheet::backdrop { background: rgb(0 0 0 / 0.5); }
+.sheet-head { position: sticky; top: 0; z-index: 2; background: var(--bg); }
+.grabber { height: 20px; }
+.grabber::after { content: ''; display: block; width: 36px; height: 5px; margin: 0 auto; border-radius: 3px; background: var(--line-strong); transform: translateY(8px); }
+/* As in iPhone bars, the words stop growing before they would crowd each other out. */
+.sheet-bar { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; column-gap: 8px; padding: 0 16px 0.5rem; }
+.sheet-bar > :first-child { justify-self: start; }
+.sheet-bar > :last-child { justify-self: end; }
+.sheet-bar h2 { min-width: 0; font-size: min(1.0625rem, 20px); text-align: center; }
+.sheet-bar .button { padding: 0 14px; font-size: min(1rem, 19px); }
+.sheet-body { display: flex; flex-direction: column; gap: 0.875rem; padding: 0.5rem 1rem calc(2.5rem + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
+.sheet-body fieldset { padding: 0; }
+.sheet-body fieldset > .check { padding-right: 0.875rem; }
+.sheet-item { display: flex; flex-wrap: wrap; align-items: center; gap: 0.875rem; }
+.sheet-item > .cover { flex-shrink: 0; width: 56px; border-radius: 6px; }
+.sheet-item > div { flex: 1 1 8rem; min-width: 0; }
+.footnote { margin-top: -0.375rem; padding: 0 0.875rem; color: var(--muted); font-size: 0.8125rem; }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+
+/* ---------- Toast ---------- */
+.toast-zone { position: fixed; z-index: 40; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px); left: 16px; display: flex; justify-content: center; pointer-events: none; }
+body:has(.app.has-tabs) .toast-zone { bottom: calc(var(--tab-space) + 4px); }
+.toast { display: flex; align-items: center; gap: 0.5rem; min-height: 48px; padding: 0.25rem 0.625rem 0.25rem 1.125rem; border-radius: 26px; font-size: 0.9375rem; font-weight: 600; pointer-events: auto; animation: toast-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.toast > span:last-child { padding-right: 0.5rem; }
+.toast .link { flex-shrink: 0; min-width: 44px; font-weight: 800; }
+@keyframes toast-in { from { transform: translateY(12px); opacity: 0; } }
 
 /* ---------- Choices in Settings ---------- */
 .choices { display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: var(--bg); }

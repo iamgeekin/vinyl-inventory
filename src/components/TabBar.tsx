@@ -1,9 +1,10 @@
 import type { MouseEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { AddFillIcon, AddIcon, SearchBoldIcon, SearchIcon, ShelfFillIcon, ShelfIcon, StatsFillIcon, StatsIcon } from './Icons';
+import { AddFillIcon, AddIcon, HeartFillIcon, HeartIcon, SearchBoldIcon, SearchIcon, ShelfFillIcon, ShelfIcon, StatsFillIcon, StatsIcon } from './Icons';
 
 const TABS = [
   { to: '/', label: 'Shelf', Icon: ShelfIcon, SelectedIcon: ShelfFillIcon },
+  { to: '/wishlist', label: 'Wishlist', Icon: HeartIcon, SelectedIcon: HeartFillIcon },
   { to: '/add', label: 'Add', Icon: AddIcon, SelectedIcon: AddFillIcon },
   { to: '/stats', label: 'Stats', Icon: StatsIcon, SelectedIcon: StatsFillIcon },
 ];
@@ -18,7 +19,8 @@ const lastShown: Record<string, string> = {};
 /** The floating iPhone tab bar, with search set apart at its end. */
 export function TabBar() {
   const { pathname, search } = useLocation();
-  const selected = UNDER_SHELF.includes(pathname) ? '/' : pathname;
+  // A wish's own page belongs to the Wishlist tab.
+  const selected = UNDER_SHELF.includes(pathname) ? '/' : pathname.startsWith('/wish/') ? '/wishlist' : pathname;
   lastShown[pathname] = search;
 
   const tab = ({ to, label, Icon, SelectedIcon }: (typeof TABS)[number]) => {

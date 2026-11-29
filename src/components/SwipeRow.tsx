@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import type { VinylRecord } from '../data/types';
 import { rowOffset, rowStaysOpen } from '../gestures/math';
 import { useSideDrag } from '../gestures/useSideDrag';
-import { useRecordActions } from './RecordMenu';
 
 /** Width of the two buttons behind a row. Matches the stylesheet. */
 const ACTIONS = 160;
 
+interface Props {
+  /** The screen Edit opens, or what it does. */
+  edit: string | (() => void);
+  removeLabel?: string;
+  onRemove: () => void;
+  children: ReactNode;
+}
+
 /** A list row that slides left to show Edit and Delete, as in iPhone lists. */
-export function SwipeRow({ record, children }: { record: VinylRecord; children: ReactNode }) {
-  const { askDelete } = useRecordActions();
+export function SwipeRow({ edit, removeLabel = 'Delete', onRemove, children }: Props) {
   const [open, setOpen] = useState(false);
   // Where the finger has the row, while it is being dragged.
   const [dragged, setDragged] = useState<number | null>(null);
@@ -51,8 +56,12 @@ export function SwipeRow({ record, children }: { record: VinylRecord; children: 
       }}
     >
       <div className="swipe-actions" style={{ visibility: offset ? 'visible' : 'hidden' }}>
-        <Link className="swipe-edit" to={`/record/${record.id}/edit`} draggable={false}>Edit</Link>
-        <button type="button" className="swipe-delete" onClick={() => { setOpen(false); askDelete(record); }}>Delete</button>
+        {typeof edit === 'string' ? (
+          <Link className="swipe-edit" to={edit} draggable={false}>Edit</Link>
+        ) : (
+          <button type="button" className="swipe-edit" onClick={() => { setOpen(false); edit(); }}>Edit</button>
+        )}
+        <button type="button" className="swipe-delete" onClick={() => { setOpen(false); onRemove(); }}>{removeLabel}</button>
       </div>
       <div className="swipe-content" style={{ transform: offset ? `translateX(${offset}px)` : undefined }}>
         {children}
