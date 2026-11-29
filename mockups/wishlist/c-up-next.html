@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · Up Next</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="shared/wishlist.css">
+</head>
+<body>
+<div id="root"></div>
+<script src="shared/theme.js"></script>
+<script src="shared/data.js"></script>
+<script src="shared/ui.js"></script>
+<script>
+(() => {
+  const W = window.Wish;
+  const { I, esc } = W;
+  const { grooves, discColor } = window.Theme;
+  let editing = false;
+  let onShelf = false;
+
+  const row = (w, rank) => `<li data-id="${w.id}">
+    ${editing ? `<button type="button" class="delete-dot" data-act="remove" data-id="${w.id}" aria-label="Remove ${esc(w.title)}">${I.minus}</button>` : '<span class="rank-number" style="margin-left:0.75rem" aria-hidden="true">' + rank + '</span>'}
+    <button type="button" class="wish-open" ${editing ? '' : `data-act="open" data-id="${w.id}" data-hold="${w.id}"`} aria-label="Number ${rank}: ${esc(w.title)} by ${esc(w.artist)}. ${W.limit(w)}">${W.cover(w)}<span class="wish-words"><span class="result-title">${esc(w.title)}</span><span class="muted small">${esc(w.artist)}</span><span class="wish-price">${W.limit(w)}</span></span></button>
+    ${editing ? `<button type="button" class="handle" aria-label="Move ${esc(w.title)}. Use the up and down arrows">${I.handle}</button>` : ''}</li>`;
+
+  const hero = (w) => `<section class="next" aria-label="Next up">
+    <p class="next-label">Next up</p>
+    <button type="button" class="next-art" data-act="open" data-id="${w.id}" data-hold="${w.id}" aria-label="Open ${esc(w.title)}"><span class="vinyl-peek" style="background:${grooves(discColor(w.vinyl))}"></span>${W.cover(w)}</button>
+    <h2>${esc(w.title)}</h2>
+    <p class="muted small">${esc(w.artist)} · ${w.year}</p>
+    <p><span class="wish-price">${W.limit(w)}</span> <span class="muted small">· ${esc(W.pressing(w))}</span></p>
+    <div class="row grow"><button type="button" class="button primary" data-act="bought" data-id="${w.id}">Mark as Bought</button><button type="button" class="play" data-act="play" aria-label="Preview ${esc(w.title)}" aria-pressed="false">${I.play}</button></div>
+  </section>`;
+
+  W.start({
+    tabs: ['shelf', 'add', 'stats'],
+    selectedTab: 'shelf',
+    ranked: true,
+    screenKey: () => `${editing}${onShelf}`,
+    focus: (state) => (onShelf ? null : state.wishes[0]),
+    onTab: () => { onShelf = true; editing = false; },
+    onReorder: (ids) => { W.state.wishes.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); },
+    start: (state, screen) => {
+      if (screen === 'entry') onShelf = true;
+      if (screen === 'reorder') editing = true;
+      state.colors = [state.wishes[0]?.spine ?? '#161618', state.wishes[0]?.pop ?? '#7fd1d9'];
+    },
+    home: (state) => {
+      const { wishes } = state;
+      if (onShelf) {
+        const badge = wishes.length ? `<span class="badge" aria-hidden="true">${wishes.length}</span>` : '';
+        return `<div class="screen">${W.shelfHead(`<button type="button" class="round-button badge-button" data-act="wishlist" aria-label="Wishlist, ${wishes.length} records">${I.heart}${badge}</button>`)}
+          <div class="shelf-grid">${window.DATA.owned.map((r) => `<img src="${r.cover}" alt="${r.title} cover">`).join('')}</div></div>`;
+      }
+      const end = wishes.length ? `<button type="button" class="button" data-act="edit-list">${editing ? 'Done' : 'Edit'}</button>` : '<span></span>';
+      const bar = `<header class="navbar"><div class="navbar-row"><div>${W.roundButton('wishlist-back', 'Back to Shelf', I.back)}</div><h1>Wishlist</h1><div class="end">${end}</div></div></header>`;
+      if (!wishes.length) return `<div class="screen">${bar}${W.emptyState()}</div>`;
+      const list = editing ? wishes : wishes.slice(1);
+      return `<div class="screen">${bar}${editing ? '' : hero(wishes[0])}
+        <section class="queue${editing ? ' is-editing' : ''}">
+          ${list.length ? `<h2 class="section-label">${editing ? 'Drag to set the order' : 'After that'}</h2><ol>${list.map((w, i) => row(w, editing ? i + 1 : i + 2)).join('')}</ol>` : ''}
+          <div class="queue-foot"><p class="summary">${W.budget(wishes)}</p>${editing ? '' : '<button type="button" class="button wide" data-act="search">Add a Wish</button>'}</div>
+        </section></div>`;
+    },
+    actions: {
+      'edit-list': () => { editing = !editing; W.render(); },
+      'wishlist-back': () => { onShelf = true; editing = false; W.render({ enter: '' }); },
+      wishlist: () => { onShelf = false; W.render({ enter: 'push' }); },
+    },
+  });
+})();
+</script>
+</body>
+</html>

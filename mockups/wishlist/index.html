@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wishlist mockups</title>
+<link rel="stylesheet" href="shared/wishlist.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #101012; color: #f2f2f4; font: 400 15px/1.45 'Figtree Variable', system-ui, sans-serif; }
+  h1, h2 { margin: 0; font-family: 'Fraunces Variable', Georgia, serif; }
+  h1 { font-size: 28px; }
+  h2 { margin: 28px 0 12px; font-size: 20px; }
+  p { margin: 4px 0 0; color: #a9a9b2; }
+  a { display: inline-block; padding: 8px 0; color: #7fd1d9; font-weight: 600; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+  .controls div { display: flex; padding: 2px; border-radius: 24px; background: #222227; }
+  .controls button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; color: inherit; font: 600 14px 'Figtree Variable', system-ui, sans-serif; cursor: pointer; }
+  .controls button[aria-pressed='true'] { background: #7fd1d9; color: #101012; }
+  .frames { display: grid; grid-template-columns: repeat(auto-fill, calc(var(--w) * var(--k) * 1px + 14px)); gap: 28px 24px; --k: 0.8; }
+  .frames.small { --k: 0.62; }
+  figure { margin: 0; }
+  .phone { width: calc(var(--w) * var(--k) * 1px + 14px); height: calc(var(--h) * var(--k) * 1px + 14px); padding: 7px; border-radius: calc(52px * var(--k)); background: #000; box-shadow: 0 0 0 1.5px #3a3a42, 0 18px 40px rgb(0 0 0 / 0.5); overflow: hidden; }
+  iframe { width: calc(var(--w) * 1px); height: calc(var(--h) * 1px); border: 0; border-radius: 46px; transform: scale(var(--k)); transform-origin: 0 0; }
+  figcaption { margin-top: 10px; }
+  figcaption b { font-size: 16px; }
+  figcaption p { font-size: 13.5px; }
+  @media (max-width: 480px) { body { padding: 16px; } .frames, .frames.small { --k: 0.78; } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Wishlist mockups</h1>
+  <p>Every phone below works: tap, swipe a row left, hold or right-click a record, drag a sheet down. Invented records; nothing is saved.</p>
+  <div class="controls">
+    <div role="group" aria-label="Appearance" data-key="mode"><button data-value="light">Light</button><button data-value="dark">Dark</button><button data-value="night">Night</button></div>
+    <div role="group" aria-label="Text size" data-key="text"><button data-value="">Default text</button><button data-value="large">Large text</button></div>
+    <div role="group" aria-label="Phone size" data-key="phone"><button data-value="">390 × 844</button><button data-value="se">375 × 667</button></div>
+  </div>
+</header>
+
+<section id="options">
+  <h2>Three places for it to live</h2>
+  <div class="frames">
+    <figure data-src="a-tab.html"><div class="phone"></div><figcaption><b>A · Wishlist tab</b><p>A fourth tab with a list grouped by priority. One tap away, with room to grow. Recommended.</p><a>Open on its own</a></figcaption></figure>
+    <figure data-src="b-shelf.html"><div class="phone"></div><figcaption><b>B · Beside the shelf</b><p>A Collection / Wishlist switch on the shelf: covers with price tags and a half-height sheet. No new tab.</p><a>Open on its own</a></figcaption></figure>
+    <figure data-src="c-up-next.html"><div class="phone"></div><figcaption><b>C · Up Next</b><p>One ranked queue, opened from a heart on the shelf. Answers “what do I buy next?”</p><a>Open on its own</a></figcaption></figure>
+  </div>
+</section>
+
+<section id="shared">
+  <h2>Screens all three share</h2>
+  <div class="frames small">
+    <figure data-src="a-tab.html" data-screen="search"><div class="phone"></div><figcaption><b>1 · Save from search</b><p>A heart under Add.</p></figcaption></figure>
+    <figure data-src="a-tab.html" data-screen="scan"><div class="phone"></div><figcaption><b>2 · Check in a shop</b><p>A scan finds the wish and its limit.</p></figcaption></figure>
+    <figure data-src="a-tab.html" data-screen="detail"><div class="phone"></div><figcaption><b>3 · Wish page</b><p>Listen before buying.</p></figcaption></figure>
+    <figure data-src="a-tab.html" data-screen="edit"><div class="phone"></div><figcaption><b>4 · Edit a wish</b><p>Priority, limit, pressing, note.</p></figcaption></figure>
+    <figure data-src="a-tab.html" data-screen="bought"><div class="phone"></div><figcaption><b>5 · Mark as Bought</b><p>Moves it to the shelf.</p></figcaption></figure>
+    <figure data-src="a-tab.html" data-screen="empty"><div class="phone"></div><figcaption><b>6 · Nothing yet</b><p>Says how to start.</p></figcaption></figure>
+  </div>
+</section>
+
+<script>
+(() => {
+  const query = new URLSearchParams(location.search);
+  const state = { mode: query.get('mode') || 'dark', text: query.get('text') || '', phone: query.get('phone') || '' };
+  // ?only=options or ?only=shared shows one part, for screenshots.
+  const only = query.get('only');
+  if (only) {
+    document.querySelectorAll('section').forEach((s) => (s.hidden = s.id !== only));
+    document.querySelectorAll('header, h1').forEach((el) => (el.hidden = true));
+    document.querySelectorAll('figcaption a').forEach((a) => a.remove());
+  }
+
+  function draw() {
+    const [w, h] = state.phone === 'se' ? [375, 667] : [390, 844];
+    document.documentElement.style.setProperty('--w', w);
+    document.documentElement.style.setProperty('--h', h);
+    document.querySelectorAll('.controls [data-key]').forEach((group) =>
+      group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.value === state[group.dataset.key])));
+    document.querySelectorAll('figure').forEach((figure) => {
+      if (figure.closest('section').hidden) return;
+      const params = new URLSearchParams({ mode: state.mode });
+      if (figure.dataset.screen) params.set('screen', figure.dataset.screen);
+      if (state.text) params.set('text', state.text);
+      if (query.has('still')) params.set('still', '1');
+      const src = `${figure.dataset.src}?${params}`;
+      const frame = document.createElement('iframe');
+      frame.src = src;
+      frame.title = figure.querySelector('b').textContent;
+      figure.querySelector('.phone').replaceChildren(frame);
+      const link = figure.querySelector('a');
+      if (link) link.href = src;
+    });
+  }
+
+  document.querySelector('.controls').addEventListener('click', (e) => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    state[button.parentElement.dataset.key] = button.dataset.value;
+    draw();
+  });
+  draw();
+})();
+</script>
+</body>
+</html>
