@@ -1,25 +1,25 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { discColor, grooves } from '../components/colors';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Cover } from '../components/Cover';
+import { DetailLayout } from '../components/DetailLayout';
 import { TurntableIcon } from '../components/Icons';
 import { BackButton } from '../components/NavBar';
+import { ShareButton } from '../components/ShareButton';
 import { Tracklist } from '../components/Tracklist';
 import { formatDate, formatMoney } from '../data/stats';
 import { useOriginalYear } from '../lookup/useOriginalYear';
 import { useApp } from '../state/AppContext';
 import { writeShelfState } from '../state/shelfState';
 import { useCoverTheme } from '../theme/ThemeContext';
-import { PHONE_LANDSCAPE, useMediaQuery } from '../theme/useMediaQuery';
 import { useRecordColors } from '../theme/useRecordColors';
 
 export function RecordDetail() {
   const { id } = useParams();
-  const { records, ready, repo, settings, settingsReady } = useApp();
+  const { records, wishes, ready, repo, settings, settingsReady } = useApp();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
-  const sideways = useMediaQuery(PHONE_LANDSCAPE);
   const record = records.find((r) => r.id === id);
   useCoverTheme(useRecordColors(record));
   const originalYear = useOriginalYear(record, settings.discogsToken, settingsReady);
@@ -29,6 +29,8 @@ export function RecordDetail() {
   }, [record]);
 
   if (!record) {
+    // Back on the wishlist, for instance after Undo.
+    if (wishes.some((r) => r.id === id)) return <Navigate to={`/wish/${id}`} replace />;
     return (
       <div className="screen">
         <div className="empty">
@@ -64,7 +66,10 @@ export function RecordDetail() {
   const bar = (
     <div className="hero-bar">
       <BackButton parent="/" />
-      <Link className="button" to={`/record/${record.id}/edit`}>Edit</Link>
+      <div className="hero-actions">
+        <ShareButton record={record} />
+        <Link className="button" to={`/record/${record.id}/edit`}>Edit</Link>
+      </div>
     </div>
   );
   const art = (
@@ -133,35 +138,13 @@ export function RecordDetail() {
   );
 
   return (
-    <div className={sideways ? 'screen detail sideways' : 'screen detail'}>
-      {sideways ? (
-        // A phone held sideways has little height, so the record stays on the left and the rest scrolls beside it.
-        <>
-          <aside className="detail-side">
-            {bar}
-            <div className="hero">{art}</div>
-            <div className="detail-heading">{heading}</div>
-          </aside>
-          <div className="detail-body">{body}</div>
-        </>
-      ) : (
-        <>
-          <div className="hero">
-            {art}
-            {bar}
-          </div>
-          <div className="detail-body">
-            {heading}
-            {body}
-          </div>
-        </>
-      )}
-
+    <>
+      <DetailLayout bar={bar} art={art} heading={heading}>{body}</DetailLayout>
       {confirming && (
         <ConfirmDialog title="Delete this record?" confirmLabel="Delete" onConfirm={remove} onCancel={() => setConfirming(false)}>
           “{record.title}” by {record.artist} will be permanently removed from your collection.
         </ConfirmDialog>
       )}
-    </div>
+    </>
   );
 }

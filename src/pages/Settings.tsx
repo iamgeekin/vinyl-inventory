@@ -8,7 +8,8 @@ import { BackButton, NavBar } from '../components/NavBar';
 import { SyncSettings } from '../components/SyncSettings';
 import { buildBackup, parseBackup, toCsv, type Backup } from '../data/backup';
 import { sampleRecords } from '../data/sample';
-import { CURRENCIES } from '../data/types';
+import { CURRENCIES, type VinylRecord } from '../data/types';
+import { splitWishes } from '../data/wishlist';
 import { useApp } from '../state/AppContext';
 
 function download(name: string, type: string, content: string) {
@@ -20,8 +21,16 @@ function download(name: string, type: string, content: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** "8 records and 2 wishes" */
+function contents(all: VinylRecord[]): string {
+  const [owned, wished] = splitWishes(all);
+  return [count(owned.length, 'record', 'records'), wished.length > 0 && count(wished.length, 'wish', 'wishes')].filter(Boolean).join(' and ');
+}
+
 export function Settings() {
-  const { records, repo, settings, saveSettings } = useApp();
+  const { records, everything, repo, settings, saveSettings } = useApp();
   const [typed, setTyped] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [pending, setPending] = useState<Backup | null>(null);
@@ -41,13 +50,13 @@ export function Settings() {
   const exportJson = () =>
     run('Preparing the backup…', async () => {
       const covers: Record<string, string> = {};
-      for (const r of records) {
+      for (const r of everything) {
         if (!r.coverVersion) continue;
         const cover = await repo.getCover(r.id, r.coverVersion);
         if (cover) covers[r.id] = cover;
       }
-      download(`vinyl-backup-${today}.json`, 'application/json', JSON.stringify(buildBackup(records, covers)));
-      return `Backup of ${records.length} records saved to your downloads.`;
+      download(`vinyl-backup-${today}.json`, 'application/json', JSON.stringify(buildBackup(everything, covers)));
+      return `Backup of ${contents(everything)} saved to your downloads.`;
     });
 
   const restore = (backup: Backup) => {
@@ -57,7 +66,7 @@ export function Settings() {
         const cover = backup.covers[record.id];
         await repo.saveRecord(cover ? record : { ...record, coverVersion: 0 }, cover);
       }
-      return `Imported ${backup.records.length} records.`;
+      return `Imported ${contents(backup.records)}.`;
     });
   };
 
@@ -127,7 +136,7 @@ export function Settings() {
         <section className="card">
           <h2>Backup</h2>
           <div className="actions">
-            <button type="button" className="button" disabled={!records.length} onClick={exportJson}>Export backup</button>
+            <button type="button" className="button" disabled={!everything.length} onClick={exportJson}>Export backup</button>
             <button type="button" className="button" disabled={!records.length} onClick={() => download(`vinyl-collection-${today}.csv`, 'text/csv', `﻿${toCsv(records)}`)}>
               Export spreadsheet (CSV)
             </button>
@@ -170,10 +179,10 @@ export function Settings() {
 
       {pending && (
         <ConfirmDialog title="Import this backup?" confirmLabel="Import" onCancel={() => setPending(null)} onConfirm={() => restore(pending)}>
-          It holds {pending.records.length} records.{' '}
+          It holds {contents(pending.records)}.{' '}
           {(() => {
-            const replaced = pending.records.filter((p) => records.some((r) => r.id === p.id)).length;
-            return replaced ? `${replaced} of them will overwrite the versions on your shelf.` : 'None of your current records will be changed.';
+            const replaced = pending.records.filter((p) => everything.some((r) => r.id === p.id)).length;
+            return replaced ? `${replaced} of them will overwrite the versions you have now.` : 'Nothing you have now will be changed.';
           })()}
         </ConfirmDialog>
       )}

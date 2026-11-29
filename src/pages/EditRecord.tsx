@@ -4,9 +4,12 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { CoverImage, useCoverSrc } from '../components/Cover';
 import { NavBar } from '../components/NavBar';
 import { Switch } from '../components/Switch';
+import { useWishActions } from '../components/wishlist/WishActions';
 import type { CoverChange } from '../data/repository';
+import { formatMoney } from '../data/stats';
 import { formatTracks, parseTracks } from '../data/trackText';
 import { CURRENCIES, emptyRecord, GRADES, type Grade, type VinylRecord } from '../data/types';
+import { matchWish, withNote } from '../data/wishlist';
 import { useSwipeDown } from '../gestures/useSwipeDown';
 import { findOwned } from '../lookup/lookup';
 import { findArtwork } from '../scan/artwork';
@@ -19,6 +22,8 @@ export interface NewRecordState {
   draft?: Partial<VinylRecord>;
   /** The user's own cover photo, as a thumbnail. */
   photo?: Thumbnail;
+  /** The search result the draft came from, such as "itunes:123". */
+  source?: string;
 }
 
 export function EditRecord() {
@@ -42,7 +47,15 @@ export function EditRecord() {
       </div>
     );
   }
-  return <Form key={id ?? location.key} initial={existing ?? fresh} isNew={!id} photo={id ? undefined : incoming.photo} />;
+  return (
+    <Form
+      key={id ?? location.key}
+      initial={existing ?? fresh}
+      isNew={!id}
+      photo={id ? undefined : incoming.photo}
+      source={id ? undefined : incoming.source}
+    />
+  );
 }
 
 const list = (text: string) => text.split(',').map((s) => s.trim()).filter(Boolean);
@@ -56,9 +69,18 @@ function Field({ label, children, wide }: { label: string; children: ReactNode; 
   );
 }
 
-function Form({ initial, isNew, photo }: { initial: VinylRecord; isNew: boolean; photo?: NewRecordState['photo'] }) {
-  const { records, repo, settings } = useApp();
+interface FormProps {
+  initial: VinylRecord;
+  isNew: boolean;
+  photo?: NewRecordState['photo'];
+  source?: string;
+}
+
+function Form({ initial, isNew, photo, source }: FormProps) {
+  const { records, wishes, repo, settings } = useApp();
+  const { takeOff } = useWishActions();
   const navigate = useNavigate();
+  const [leavesWishlist, setLeavesWishlist] = useState(true);
   const [record, setRecord] = useState(initial);
   const [price, setPrice] = useState(initial.purchase.price === null ? '' : String(initial.purchase.price));
   const [genres, setGenres] = useState(initial.genres.join(', '));
@@ -128,6 +150,11 @@ function Form({ initial, isNew, photo }: { initial: VinylRecord; isNew: boolean;
   };
 
   const owned = record.title && record.artist ? findOwned(records, record) : [];
+  // A wish that adding this record answers: the one saved, or its album in any pressing.
+  const match = isNew
+    ? matchWish(wishes, { artist: record.artist, title: record.title, barcode: record.barcode, discogsId: record.links.discogsId, mbid: record.links.mbid, source })
+    : undefined;
+  const wished = match && match.fit !== 'other' ? match.record : undefined;
 
   const leave = () => (history.state?.idx > 0 ? navigate(-1) : navigate('/', { replace: true }));
   const cancel = () => (changed ? setDiscarding(true) : leave());
@@ -152,8 +179,10 @@ function Form({ initial, isNew, photo }: { initial: VinylRecord; isNew: boolean;
       spineColor: cover === null ? '' : spineColor,
       popColor: cover === null ? '' : popColor,
     };
+    const answered = leavesWishlist ? wished : undefined;
     try {
-      await repo.saveRecord(final, cover);
+      await repo.saveRecord(answered ? { ...final, notes: withNote(final.notes, answered.wish.note) } : final, cover);
+      if (answered) await takeOff(answered);
       navigate(`/record/${final.id}`, { replace: true });
     } catch (e) {
       setError(`Could not save: ${(e as Error).message}`);
@@ -182,6 +211,20 @@ function Form({ initial, isNew, photo }: { initial: VinylRecord; isNew: boolean;
         <p className="notice" role="status">
           You may already own this: <Link to={`/record/${owned[0].id}`}>{owned[0].title} by {owned[0].artist}</Link>. Save to add another copy.
         </p>
+      )}
+
+      {wished && (
+        <div className="notice wished">
+          <label className="check">
+            <span>Take it off my wishlist</span>
+            <Switch checked={leavesWishlist} onChange={(e) => setLeavesWishlist(e.target.checked)} />
+          </label>
+          <p className="muted small">
+            <Link to={`/wish/${wished.id}`}>{wished.title}</Link> is on your wishlist
+            {wished.wish.maxPrice !== null && `, with a limit of ${formatMoney(wished.wish.maxPrice, wished.purchase.currency)}`}.
+            {wished.wish.note && ' Its note is kept with this record.'}
+          </p>
+        </div>
       )}
 
       <section className="cover-editor">

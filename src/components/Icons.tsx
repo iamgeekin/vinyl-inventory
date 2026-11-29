@@ -35,6 +35,13 @@ const bars = (
   </>
 );
 const glass = <><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5l5 5" /></>;
+const heart = <path d="M12 20.300C7 16.900 3.200 13.500 3.200 9.300A4.600 4.600 0 0 1 12 7.200a4.600 4.600 0 0 1 8.800 2.100c0 4.200-3.800 7.600-8.800 11z" />;
+
+export const HeartIcon = icon(heart);
+export const HeartFillIcon = icon(<g fill="currentColor">{heart}</g>);
+export const PlusIcon = icon(<path d="M12 5v14M5 12h14" />, 2.4);
+/** An open box with an arrow out of it, as on iPhone. */
+export const ShareIcon = icon(<path d="M8.500 9.500H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.500a2 2 0 0 0-2-2h-1.500M12 14.500V3M8.500 6.500L12 3l3.500 3.500" />);
 
 export const ShelfIcon = icon(books);
 export const ShelfFillIcon = icon(<g fill="currentColor">{books}</g>);

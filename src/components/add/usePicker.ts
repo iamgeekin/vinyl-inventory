@@ -25,6 +25,7 @@ export function usePicker(extra: { barcode?: string; photo?: NewRecordState['pho
       const state: NewRecordState = {
         draft: { ...draft, barcode: extra.barcode || draft.barcode || candidate.barcode },
         photo: extra.photo,
+        source: candidateKey(candidate),
       };
       navigate('/new', { state });
     } catch (e) {

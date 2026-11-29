@@ -7,6 +7,7 @@ import { rankByImage } from '../../scan/imageRank';
 import { queryPlan } from '../../scan/textClean';
 import { makeThumbnail, type Thumbnail } from '../../scan/thumbnail';
 import { useApp } from '../../state/AppContext';
+import { useWishResults } from '../wishlist/WishHeart';
 import { Candidates } from './Candidates';
 import { usePicker } from './usePicker';
 
@@ -28,6 +29,7 @@ export function PhotoTab() {
   const [busy, setBusy] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const { pick, busyKey, error } = usePicker({ photo: state.photo?.thumb });
+  const wishlist = useWishResults();
   const update = (patch: Partial<State>) => setState((s) => (remembered = { ...s, ...patch }));
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -155,13 +157,13 @@ export function PhotoTab() {
               Not listed
             </button>
           </div>
-          <Candidates candidates={state.pressings.list} onPick={pick} busyKey={busyKey} />
+          <Candidates candidates={state.pressings.list} onPick={pick} busyKey={busyKey} {...wishlist} />
         </>
       ) : (
         state.albums.length > 0 && (
           <>
             <h2 className="section-label">Best matches</h2>
-            <Candidates candidates={state.albums} onPick={chooseAlbum} busyKey={busyKey || (busy ? 'busy' : '')} />
+            <Candidates candidates={state.albums} onPick={chooseAlbum} busyKey={busyKey || (busy ? 'busy' : '')} {...wishlist} />
           </>
         )
       )}

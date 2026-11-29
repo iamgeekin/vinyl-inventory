@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A · Wishlist tab</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="shared/wishlist.css">
+</head>
+<body>
+<div id="root"></div>
+<script src="shared/theme.js"></script>
+<script src="shared/data.js"></script>
+<script src="shared/ui.js"></script>
+<script>
+(() => {
+  const W = window.Wish;
+  const { I, esc } = W;
+  let sort = 'priority';
+
+  const SORTS = { priority: 'Priority', price: 'Price', added: 'Added' };
+  const ORDER = {
+    price: (a, b) => (a.max ?? Infinity) - (b.max ?? Infinity),
+    added: (a, b) => b.added.localeCompare(a.added),
+  };
+  const HEADINGS = { grail: 'Grails', want: 'Wanted', maybe: 'Maybe' };
+
+  /** The wishes under their headings, in the order chosen. */
+  function groups(wishes) {
+    if (sort !== 'priority') return [[sort === 'price' ? 'Lowest limit first' : 'Newest first', [...wishes].sort(ORDER[sort])]];
+    return Object.entries(HEADINGS).map(([key, label]) => [label, wishes.filter((w) => w.priority === key)]).filter(([, list]) => list.length);
+  }
+
+  const row = (w) => `<div class="swipe-row">
+    <div class="swipe-actions" style="visibility:hidden"><button type="button" class="swipe-edit" data-act="edit" data-id="${w.id}">Edit</button><button type="button" class="swipe-delete" data-act="remove" data-id="${w.id}">Remove</button></div>
+    <div class="swipe-content"><div class="wish" data-hold="${w.id}">
+      <button type="button" class="wish-open" data-act="open" data-id="${w.id}">${W.cover(w)}<span class="wish-words"><span class="result-title">${esc(w.title)}</span><span class="muted small">${esc(w.artist)} · ${w.year}</span><span class="wish-price">${W.limit(w)}</span><span class="muted small">${esc(W.pressing(w))}</span></span></button>
+      <button type="button" class="button" data-act="bought" data-id="${w.id}" aria-label="Mark ${esc(w.title)} as bought">Bought</button>
+    </div></div></div>`;
+
+  W.start({
+    tabs: ['shelf', 'wishlist', 'add', 'stats'],
+    selectedTab: 'wishlist',
+    screenKey: () => sort,
+    focus: (state) => groups(state.wishes)[0]?.[1][0],
+    home: (state) => {
+      const { wishes } = state;
+      const head = W.largeTitle(`Wishlist <span class="muted">${wishes.length}</span>`,
+        `${W.modeButton()}${W.roundButton('search', 'Add a wish', I.plus)}`,
+        wishes.length ? W.segmented('sort', sort, SORTS, 'Sort by') : '');
+      if (!wishes.length) return `<div class="screen">${head}${W.emptyState()}</div>`;
+      return `<div class="screen">${head}<div class="wish-list"><p class="summary">${W.budget(wishes)}</p>${groups(wishes)
+        .map(([label, list]) => `<section class="group"><h2 class="section-label">${label}</h2><div class="rows">${list.map(row).join('')}</div></section>`)
+        .join('')}</div></div>`;
+    },
+    actions: { sort: (key) => { sort = key; W.render(); } },
+  });
+})();
+</script>
+</body>
+</html>

@@ -23,8 +23,9 @@ export function useSwipeDown(onDismiss: () => void) {
     };
     const start = (e: TouchEvent) => {
       settle();
-      // Long text boxes scroll themselves.
-      if (e.touches.length !== 1 || sheet.scrollTop > 0 || (e.target as Element).closest('textarea, dialog')) return;
+      // Long text boxes scroll themselves, and an alert over the sheet is not part of it.
+      const inner = (e.target as Element).closest('textarea, dialog');
+      if (e.touches.length !== 1 || sheet.scrollTop > 0 || (inner && inner !== sheet && sheet.contains(inner))) return;
       const { clientX: x, clientY: y } = e.touches[0];
       drag = { x, y, lastY: y, at: e.timeStamp, velocity: 0, moving: false };
     };

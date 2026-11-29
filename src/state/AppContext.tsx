@@ -1,9 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cloudEnabled } from '../config';
 import { createLocalRepo } from '../data/localRepo';
 import type { Repository } from '../data/repository';
 import { loadSettings, storeSettings } from '../data/settingsStore';
 import { defaultSettings, type Settings, type VinylRecord } from '../data/types';
+import { splitWishes, type WishedRecord } from '../data/wishlist';
 import { isSample, copyToDevice } from '../sync/move';
 import type { Session } from '../sync/session';
 import { readCode, storeCode } from '../sync/storedCode';
@@ -26,7 +27,12 @@ export interface SyncState {
 
 interface AppState {
   repo: Repository;
+  /** The records you own. Wishes are kept apart, so that nothing counts them by mistake. */
   records: VinylRecord[];
+  /** The records you are looking for. */
+  wishes: WishedRecord[];
+  /** Both together, for backups. */
+  everything: VinylRecord[];
   settings: Settings;
   /** False until the stored settings have arrived; `settings` holds defaults until then. */
   settingsReady: boolean;
@@ -108,6 +114,9 @@ export function AppProvider({ children, splash }: ProviderProps) {
   }, [repo]);
 
   const current = repo && snapshot?.repo === repo ? snapshot.records : null;
+  // Kept between renders, because screens work things out afresh when the list changes.
+  const everything = useMemo(() => current ?? [], [current]);
+  const [records, wishes] = useMemo(() => splitWishes(everything), [everything]);
 
   /** Runs a syncing task, showing its progress and any problem. */
   const task = useCallback(async (label: string, run: () => Promise<string>) => {
@@ -149,7 +158,9 @@ export function AppProvider({ children, splash }: ProviderProps) {
 
   const value: AppState = {
     repo,
-    records: current ?? [],
+    records,
+    wishes,
+    everything,
     ready: current !== null,
     settings: { ...defaultSettings(), ...stored },
     settingsReady: stored !== null,

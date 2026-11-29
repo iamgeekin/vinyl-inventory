@@ -11,6 +11,22 @@ export interface Track {
   artist: string;
 }
 
+export const PRIORITIES = ['grail', 'want', 'maybe'] as const;
+export type Priority = (typeof PRIORITIES)[number];
+
+/** What is wanted of a record that is not owned yet. */
+export interface Wish {
+  priority: Priority;
+  /** The most to pay, in the record's currency. Null means no limit. */
+  maxPrice: number | null;
+  /** False to hold out for this pressing. */
+  anyPressing: boolean;
+  note: string;
+  /** The search result it was saved from, such as "itunes:123", to know it again. */
+  source: string;
+  addedAt: number;
+}
+
 export interface VinylRecord {
   id: string;
   artist: string;
@@ -40,6 +56,8 @@ export interface VinylRecord {
   popColor: string;
   /** 0 means no stored thumbnail. Changes whenever the thumbnail changes. */
   coverVersion: number;
+  /** Set while the record is only wanted, on the wishlist. Null once it is owned. */
+  wish: Wish | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -113,6 +131,7 @@ export function emptyRecord(currency = 'USD'): VinylRecord {
     spineColor: '',
     popColor: '',
     coverVersion: 0,
+    wish: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -123,6 +142,20 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
 const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 const obj = (v: unknown): Record<string, unknown> =>
   v !== null && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+
+function normalizeWish(input: unknown, addedAt: number): Wish | null {
+  if (input === null || typeof input !== 'object') return null;
+  const w = obj(input);
+  const max = num(w.maxPrice);
+  return {
+    priority: PRIORITIES.find((p) => p === w.priority) ?? 'want',
+    maxPrice: max !== null && max >= 0 ? max : null,
+    anyPressing: w.anyPressing !== false,
+    note: str(w.note),
+    source: str(w.source),
+    addedAt: num(w.addedAt) ?? addedAt,
+  };
+}
 
 /** Turns stored or imported data of unknown shape into a complete record. */
 export function normalizeRecord(input: unknown): VinylRecord {
@@ -182,6 +215,7 @@ export function normalizeRecord(input: unknown): VinylRecord {
     spineColor: isHex(str(r.spineColor)) ? str(r.spineColor) : '',
     popColor: isHex(str(r.popColor)) ? str(r.popColor) : '',
     coverVersion: num(r.coverVersion) ?? 0,
+    wish: normalizeWish(r.wish, num(r.createdAt) ?? base.createdAt),
     createdAt: num(r.createdAt) ?? base.createdAt,
     updatedAt: num(r.updatedAt) ?? base.updatedAt,
   };

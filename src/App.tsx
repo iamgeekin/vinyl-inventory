@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { RecordMenuProvider } from './components/RecordMenu';
 import { TabBar } from './components/TabBar';
+import { ToastProvider } from './components/Toast';
+import { WishActionsProvider } from './components/wishlist/WishActions';
 import { Add } from './pages/Add';
 import { Discogs } from './pages/Discogs';
 import { EditRecord } from './pages/EditRecord';
@@ -11,6 +13,8 @@ import { Settings } from './pages/Settings';
 import { Shelf } from './pages/Shelf';
 import { Stats } from './pages/Stats';
 import { Turntable } from './pages/Turntable';
+import { WishDetail } from './pages/WishDetail';
+import { Wishlist } from './pages/Wishlist';
 import { AppProvider, useApp } from './state/AppContext';
 import { useTheme } from './theme/ThemeContext';
 import { PHONE_LANDSCAPE, useMediaQuery } from './theme/useMediaQuery';
@@ -18,7 +22,7 @@ import { PHONE_LANDSCAPE, useMediaQuery } from './theme/useMediaQuery';
 /** How a newly opened screen arrives: from the side, or up from below for a form. */
 function entrance(pathname: string): string {
   if (pathname === '/new' || pathname.endsWith('/edit')) return 'sheet';
-  return /^\/(record\/|settings|discogs)/.test(pathname) ? 'push' : '';
+  return /^\/(record\/|wish\/|settings|discogs)/.test(pathname) ? 'push' : '';
 }
 
 function Layout() {
@@ -28,8 +32,10 @@ function Layout() {
   const { error, clearError, records, settings, settingsReady } = useApp();
   const { setAppearance } = useTheme();
   const sideways = useMediaQuery(PHONE_LANDSCAPE);
-  // The record page, the form and the sideways shelf use the full height.
-  const showTabs = !/^\/(new|record\/)/.test(pathname) && !(sideways && pathname === '/' && records.length > 0);
+  // The record page, the form, the sideways shelf and a sideways wish page use the full height.
+  const showTabs =
+    !/^\/(new|record\/)/.test(pathname) &&
+    !(sideways && ((pathname === '/' && records.length > 0) || pathname.startsWith('/wish/')));
 
   useEffect(() => {
     if (settingsReady) setAppearance(settings.appearance);
@@ -52,6 +58,8 @@ function Layout() {
           <Routes>
             <Route path="/" element={<Shelf />} />
             <Route path="/search" element={<Search />} />
+            <Route path="/wishlist" element={<Wishlist />} />
+            <Route path="/wish/:id" element={<WishDetail />} />
             <Route path="/add" element={<Add />} />
             <Route path="/new" element={<EditRecord />} />
             <Route path="/record/:id" element={<RecordDetail />} />
@@ -84,9 +92,13 @@ export function App() {
       )}
     >
       <HashRouter>
-        <RecordMenuProvider>
-          <Layout />
-        </RecordMenuProvider>
+        <ToastProvider>
+          <RecordMenuProvider>
+            <WishActionsProvider>
+              <Layout />
+            </WishActionsProvider>
+          </RecordMenuProvider>
+        </ToastProvider>
       </HashRouter>
     </AppProvider>
   );

@@ -1,6 +1,6 @@
 # Vinyl Inventory
 
-A phone-friendly web app for tracking a vinyl record collection: cover art, price, purchase date, edition and tracklist, with barcode scanning, cover-photo recognition, a record shelf to browse and search across artists, albums and songs.
+A phone-friendly web app for tracking a vinyl record collection: cover art, price, purchase date, edition and tracklist, with barcode scanning, cover-photo recognition, a record shelf to browse, search across artists, albums and songs, and a wishlist of records you are looking for.
 
 It installs to the home screen and keeps working offline. It is published with GitHub Pages and syncs through Firebase.
 
@@ -93,6 +93,8 @@ With a token saved, open **Settings > Send to Discogs** and choose **Check my co
 | Typed search | Discogs, then iTunes | |
 | Manual | You | |
 
+Each result also has a heart, which saves it to the [wishlist](#wishlist) instead.
+
 Always check the chosen pressing: edition and colour are guessed from the Discogs description. iTunes results describe the digital release, so their tracklist may differ from your record.
 
 Saved cover thumbnails come from Cover Art Archive, iTunes or your own photo. Discogs pictures can only be linked to, so they may not show offline.
@@ -106,6 +108,34 @@ The switch beside the **Search** title chooses between **Collection** and **Disc
 - **Review first:** tap the result itself to open the filled-in form before saving.
 - **Already owned:** results are marked, and adding one again asks first.
 - Only this app's collection changes. To copy records to your Discogs account, see **Send your collection to Discogs**.
+
+## Wishlist
+
+A wish is a record you are looking for. It sits on its own **Wishlist** tab, apart from the shelf.
+
+| To do this | In the app |
+|---|---|
+| Save a record | Tap the heart on a Discogs result in **Search**, or on a result under **Add**. **Set Price** is offered straight after |
+| Say what you want | Open the wish and tap **Edit**: priority (**Grail**, **Wanted** or **Maybe**), max price, whether any pressing will do, and a note |
+| Check in a shop | Scan the barcode under **Add**. A wish it matches is shown above the results, with your limit and note |
+| Listen first, or find a copy | The wish's page has track previews and **Find copies on Discogs** |
+| Buy it | **Bought** asks the price, date, store and condition, and moves it to the shelf. **Undo** is offered |
+| Drop it | **Remove from Wishlist** asks first |
+
+- **Sorting:** by priority, price limit (lowest first) or date added. The line above the list totals your limits, each currency apart.
+- **Adding it another way:** adding the saved release, or any pressing of an album wanted in any pressing, takes it off the wishlist and keeps its note with the record. The add form lets you keep it instead.
+- **Kept apart:** the shelf, **Collection** search, stats, the spreadsheet export and **Send to Discogs** count only records you own. **Export backup** includes wishes.
+- **Sharing:** the share button on a wish's page, or **Share** in its press-and-hold menu. See [Share a record](#share-a-record).
+- **Older copies of the app:** wishes sync as records, so the database rules need no change. A device that has not updated yet shows them on its shelf, and editing one there makes it an owned record.
+
+## Share a record
+
+The share button beside **Edit**, on a record's page or a wish's page, opens the phone's own share sheet with a Discogs link, to send through Messages, Mail or another app, or to copy.
+
+- **Linked records**, added from a Discogs result or matched under **Send to Discogs**, share the page of that release.
+- **Other records** share a Discogs search for the artist and album.
+- **Only the link and the album's name** are passed on, never your price, purchase details or notes.
+- **No share sheet:** a browser without one copies the link instead. The sheet needs the published `https` site, or `localhost`.
 
 ## Original release year
 
@@ -148,7 +178,7 @@ The side that plays comes from the record's tracklist, which groups tracks into 
 ```
 config/access                      your invite phrase (you create this; apps cannot read it)
 vaults/{vault}                     one per synced collection; {vault} is a fingerprint of its code
-vaults/{vault}/records/{record}    record details, encrypted
+vaults/{vault}/records/{record}    record details, wishes included, encrypted
 vaults/{vault}/covers/{record}     JPEG thumbnail, under 100 KB before encryption
 ```
 
@@ -184,9 +214,9 @@ Colours are read by `src/theme/extract.ts`; the page rules are in `src/theme/pal
 
 The app follows iPhone conventions without changing the look above:
 
-- A floating tab bar holds Shelf, Add and Stats, with Search as its own button. Each tab returns to what it was showing, and tapping the current tab scrolls to the top.
+- A floating tab bar holds Shelf, Wishlist, Add and Stats, with Search as its own button. Each tab returns to what it was showing, and tapping the current tab scrolls to the top.
 - Large titles shrink into a bar as you scroll. Settings and record pages have a round back button, and the add and edit form has **Cancel** and **Save** at the top.
-- Lists and forms are grouped rows, with switches for on and off settings and centred alerts before anything is deleted.
+- Lists and forms are grouped rows, with switches for on and off settings and centred alerts before anything is deleted. Short forms, such as **Mark as Bought**, come up as sheets.
 - Text follows the iPhone text size setting. Add the app to the Home Screen to run it without Safari's bars.
 
 | Gesture | Where | What it does |
@@ -194,8 +224,10 @@ The app follows iPhone conventions without changing the look above:
 | Swipe sideways | The large cover on the spine shelf | Next or previous record |
 | Slide a finger along | A row of spines | Pulls out each record it passes |
 | Press and hold | A spine, cover or search result | Menu to open, edit or delete |
+| Press and hold | A wish | Menu to mark as bought, edit, share or remove |
 | Swipe left | An album in search results | Shows **Edit** and **Delete** |
-| Pull down from the top | The add or edit form | Closes it, asking first if you changed anything |
+| Swipe left | A wish | Shows **Edit** and **Remove** |
+| Pull down from the top | The add or edit form, or a sheet | Closes it, asking first if you changed anything |
 
 Everything a gesture does can also be done with buttons. Going back is the phone's own swipe from the screen edge. With a mouse, a right click opens the press-and-hold menu.
 
@@ -216,7 +248,7 @@ A record's page has a sideways layout too, under the same condition. The back bu
 
 | Folder | Contents |
 |---|---|
-| `src/data` | Record types, browser storage, settings, sorting, totals, backup |
+| `src/data` | Record types, browser storage, settings, sorting, totals, wishlist rules, backup |
 | `src/sync` | Sync codes, encryption and Firestore |
 | `src/lookup` | Discogs, MusicBrainz and iTunes |
 | `src/discogs` | Sending records to a Discogs collection |
@@ -224,5 +256,6 @@ A record's page has a sideways layout too, under the same condition. The back bu
 | `src/turntable` | The turntable's geometry, the side it plays and what it says about the sound, and the dragging and spinning |
 | `src/scan` | Barcode camera, text reading, artwork and thumbnails |
 | `src/search` | Collection search |
+| `src/share` | Discogs links and the share sheet |
 | `src/theme` | Colours from covers, light, dark and night |
 | `src/pages`, `src/components` | Screens and shelves |

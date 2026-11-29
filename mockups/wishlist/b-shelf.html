@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>B · Beside the shelf</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="shared/wishlist.css">
+</head>
+<body>
+<div id="root"></div>
+<script src="shared/theme.js"></script>
+<script src="shared/data.js"></script>
+<script src="shared/ui.js"></script>
+<script>
+(() => {
+  const W = window.Wish;
+  const { I, esc } = W;
+  let side = 'wishlist';
+  let sort = 'priority';
+  let focused = '';
+
+  const RANK = { grail: 0, want: 1, maybe: 2 };
+  const ORDER = {
+    priority: (a, b) => RANK[a.priority] - RANK[b.priority],
+    price: (a, b) => (a.max ?? Infinity) - (b.max ?? Infinity),
+    added: (a, b) => b.added.localeCompare(a.added),
+  };
+  const sorted = (wishes) => [...wishes].sort(ORDER[sort]);
+
+  const sleeve = (w) => `<button type="button" class="sleeve" data-act="open" data-id="${w.id}" data-hold="${w.id}" aria-label="${esc(w.title)} by ${esc(w.artist)}. ${W.PRIORITY[w.priority]}. ${W.limit(w)}">
+    ${W.cover(w)}<span class="ledge"></span><span class="tag">${w.max === null ? 'Any price' : `≤ ${W.money(w.max)}`}</span>
+    <span class="sleeve-title">${esc(w.title)}</span><span class="muted small">${esc(w.artist)}</span><span class="accent small">${W.PRIORITY[w.priority]}</span></button>`;
+
+  W.start({
+    tabs: ['shelf', 'add', 'stats'],
+    selectedTab: 'shelf',
+    screenKey: () => `${side}${sort}`,
+    focus: (state) => state.wishes.find((w) => w.id === focused) ?? sorted(state.wishes)[0],
+    // A tap looks at the wish in a half-height sheet, keeping the shelf in sight.
+    open: (id) => { focused = id; W.state.sheet = { name: 'peek', id }; W.state.menu = null; W.render(); },
+    home: (state) => {
+      const { wishes } = state;
+      const wanted = side === 'wishlist';
+      const head = W.largeTitle(
+        wanted ? `Wishlist <span class="muted">${wishes.length}</span>` : `Collection <span class="muted">${state.ownedCount}</span>`,
+        `${W.modeButton()}${W.roundButton('noop', 'Settings', I.gear)}`,
+        W.segmented('side', side, { collection: 'Collection', wishlist: 'Wishlist' }, 'Which records'));
+      if (!wanted) return `<div class="screen">${head}<div class="shelf-grid">${window.DATA.owned.map((r) => `<img src="${r.cover}" alt="${r.title} cover">`).join('')}</div></div>`;
+      if (!wishes.length) return `<div class="screen">${head}${W.emptyState()}</div>`;
+      return `<div class="screen">${head}
+        <div class="chips">${W.segmented('sort', sort, { priority: 'Priority', price: 'Price', added: 'Added' }, 'Sort by', false)}</div>
+        <p class="summary">${W.budget(wishes)}</p>
+        <div class="sleeves">${sorted(wishes).map(sleeve).join('')}<button type="button" class="sleeve is-new" data-act="search"><span>${I.plus}Add a wish</span></button></div></div>`;
+    },
+    actions: {
+      side: (key) => { side = key; W.render(); },
+      sort: (key) => { sort = key; focused = ''; W.render(); },
+    },
+  });
+})();
+</script>
+</body>
+</html>
