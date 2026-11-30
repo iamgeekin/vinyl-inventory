@@ -14,6 +14,9 @@ export function normalizeText(value: string): string {
 const withoutExtras = (title: string) =>
   normalizeText(title.replace(/\s*[([].*?[)\]]/g, '').replace(/\s+-\s+(single|ep)$/i, ''));
 
+/** What titles of the same album share, to narrow a search before `sameAlbum` compares artists. */
+export const albumTitleKey = withoutExtras;
+
 const withoutArticle = (name: string) => normalizeText(name).replace(/^(the|a|an) /, '');
 
 /** True when two artist and title pairs look like the same album. */
