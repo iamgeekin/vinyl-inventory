@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { renderSVG } from 'uqr';
 import { formatShareCode, shareLink as linkTo } from '../../friends/code';
 import { useFriends } from '../../friends/FriendsContext';
+import { explain } from '../../friends/problems';
 import { shareLink } from '../../share/share';
 import { useApp } from '../../state/AppContext';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -53,7 +54,7 @@ export function ShareSheet({ onClose }: { onClose: () => void }) {
     try {
       await run();
     } catch (e) {
-      setError(`${failure}: ${(e as Error).message}`);
+      setError(`${failure}: ${explain(e)}`);
     }
   };
 

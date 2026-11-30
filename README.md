@@ -163,6 +163,7 @@ Give a friend a code or a link and they can see your whole wishlist, and keep it
 - **How it is kept private:** your shared list is encrypted on your device with a key made from its code, so the database holds only scrambled bytes. To let friends read but not write, with no accounts, a change has to present a one-time key that only your devices can make; see `firestore.rules`.
 - **Limits:** about 300 wishes. A cover that is only on your device, such as your own photo of a sleeve, goes along as a small picture; covers linked from Discogs and the like are linked to.
 - **Stopping syncing on one device does not stop your sharing:** your other devices keep the shared list up to date. End it from **Manage**.
+- **"Friends are not available yet"** on the Friends side means the database rules have not been published since sharing was added. Publish `firestore.rules` again (see **Set up sync with Firebase**), then choose **Try Again**. Nothing is shown about friends at launch.
 - **Pull down to refresh** is not built. Use **Refresh**.
 
 ## Share a record

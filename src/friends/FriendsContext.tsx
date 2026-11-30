@@ -7,6 +7,7 @@ import { SyncError } from '../sync/backend';
 import type { ShareBackend } from './backend';
 import { forgetCached, readCached, writeCached, type CachedList } from './cache';
 import { buildSharedList, cleanName, type SharedList, type ShareOptions } from './payload';
+import { explain } from './problems';
 import { lookUp, publish, startShare, stopShare, type Looked } from './service';
 import type { Friend, ShareConfig } from './store';
 import { shareThumbs } from './thumbs';
@@ -40,7 +41,12 @@ interface FriendsState {
   /** False when this copy of the app was built without a database, so that nothing can be shared or followed. */
   available: boolean;
   friends: Friend[];
+  /** True once the friends are known, or once finding out has failed, so that nothing waits for ever. */
   ready: boolean;
+  /** Why the friends could not be read, or '' when they could. Said where friends are shown, never as an alert at launch. */
+  problem: string;
+  /** Tries to read the friends again. */
+  retry: () => void;
   lists: Record<string, ListState | undefined>;
   /** Fetches a friend's wishlist again. */
   refresh: (id: string) => Promise<void>;
@@ -76,6 +82,8 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
   const [friends, setFriends] = useState<Friend[]>([]);
   const [ready, setReady] = useState(false);
+  const [problem, setProblem] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [lists, setLists] = useState<Record<string, ListState | undefined>>({});
   const loaded = useRef(new Set<string>());
   const fetching = useRef(new Set<string>());
@@ -86,15 +94,24 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setReady(false);
+    setProblem('');
     return friendsStore.subscribe(
       (next) => {
         latest.current = next;
         setFriends([...next].sort((a, b) => a.addedAt - b.addedAt));
+        setProblem('');
         setReady(true);
       },
-      (e) => toast(`Could not read your friends: ${e.message}`),
+      // Friends are read at every launch, whether or not any are followed, so a failure is no alert: it
+      // is said on the Friends side, and until then there are simply none.
+      (e) => {
+        latest.current = [];
+        setFriends([]);
+        setProblem(explain(e));
+        setReady(true);
+      },
     );
-  }, [friendsStore, toast]);
+  }, [friendsStore, attempt]);
 
   // What each friend's list was when this device last fetched it, for showing at once and offline.
   useEffect(() => {
@@ -122,7 +139,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
       await writeCached(id, cached).catch(() => {});
       setLists((all) => ({ ...all, [id]: { cached, loading: false, error: '', offline: false } }));
     } catch (e) {
-      setLists((all) => ({ ...all, [id]: { cached: all[id]?.cached ?? null, loading: false, error: (e as Error).message, offline: e instanceof SyncError && e.problem === 'offline' } }));
+      setLists((all) => ({ ...all, [id]: { cached: all[id]?.cached ?? null, loading: false, error: explain(e), offline: e instanceof SyncError && e.problem === 'offline' } }));
     } finally {
       fetching.current.delete(id);
     }
@@ -201,7 +218,11 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
         setConfig(next);
         setConfigReady(true);
       },
-      (e) => setStatus({ kind: 'error', message: e.message }),
+      (e) => {
+        // Said where sharing is, not at launch.
+        setStatus({ kind: 'error', message: explain(e) });
+        setConfigReady(true);
+      },
     );
   }, [session]);
 
@@ -222,7 +243,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
         const result = await publish(session.backend, config, list);
         if (live) setStatus(result === 'missing' ? { kind: 'lost', message: 'The shared copy is gone. Make a new code to share again.' } : { kind: 'sent', message: '' });
       } catch (e) {
-        if (live) setStatus({ kind: 'error', message: (e as Error).message });
+        if (live) setStatus({ kind: 'error', message: explain(e) });
       }
     }, DELAY);
     return () => {
@@ -272,7 +293,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
         const old = config;
         await make(config);
         // The old code is closed once the new one is safely kept. Failing to close it is worth saying.
-        await stopShare(session!.backend, old).catch((e: Error) => toast(`The old code could not be closed: ${e.message}`));
+        await stopShare(session!.backend, old).catch((e: Error) => toast(`The old code could not be closed: ${explain(e)}`));
       }),
     };
   }, [session, config, configReady, busy, status, wishes, repo, toast]);
@@ -281,6 +302,8 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     available: cloudEnabled,
     friends,
     ready,
+    problem,
+    retry: () => setAttempt((n) => n + 1),
     lists,
     refresh,
     look,
