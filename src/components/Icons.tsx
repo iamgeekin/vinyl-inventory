@@ -95,3 +95,45 @@ export const SpeakerOffIcon = icon(<>{speaker}<path d="M16.500 9.500l5 5M21.500 
 export const PauseIcon = icon(<path d="M8.500 5.500v13M15.500 5.500v13" />, 3);
 export const PreviousIcon = icon(<path d="M14 6l-6 6 6 6" />);
 export const NextIcon = icon(<path d="M10 6l6 6-6 6" />);
+
+const people = (
+  <>
+    <circle cx="9" cy="8" r="3.2" />
+    <path d="M3 19.500c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500" />
+    <circle cx="17.200" cy="9.200" r="2.600" />
+    <path d="M17 14c2.600.1 4 1.900 4 4.400" />
+  </>
+);
+export const PeopleIcon = icon(people);
+export const PersonAddIcon = icon(
+  <>
+    <circle cx="10" cy="8" r="3.400" />
+    <path d="M3.500 19.500c0-3.400 2.800-5.500 6.500-5.500 1.400 0 2.600.3 3.600 1" />
+    <path d="M18 11v6M15 14h6" />
+  </>,
+);
+export const RefreshIcon = icon(<><path d="M20 12a8 8 0 1 1-2.500-5.800" /><path d="M20 4v5h-5" /></>);
+export const LockIcon = icon(<><rect x="5" y="11" width="14" height="9.500" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>);
+/** Four corners round a line, as for pointing the camera at a code. */
+export const ScanIcon = icon(
+  <>
+    <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+    <path d="M8 12h8" />
+  </>,
+);
+export const PasteIcon = icon(<><rect x="6" y="5" width="12" height="15.500" rx="2" /><path d="M9.500 5V4h5v1" /></>);
+export const MoreIcon = icon(
+  <>
+    <circle cx="6" cy="12" r="1.200" fill="currentColor" />
+    <circle cx="12" cy="12" r="1.200" fill="currentColor" />
+    <circle cx="18" cy="12" r="1.200" fill="currentColor" />
+  </>,
+  2,
+);
+export const CheckIcon = icon(<path d="M5 12.500l4.500 4.500L19 7.500" />, 2.4);
+export const OfflineIcon = icon(
+  <>
+    <path d="M3 3l18 18" />
+    <path d="M8.500 15.500a5 5 0 0 1 7 0M5 12a10 10 0 0 1 4-2.500M19 12a10 10 0 0 0-3.500-2.300" />
+  </>,
+);

@@ -1,25 +1,44 @@
 // Loaded only when syncing is used, so the database library is not part of the first download.
 import type { Repository } from '../data/repository';
-import { SyncError, type SyncBackend } from './backend';
+import { createSyncedFriends, createSyncedShareConfig, type FriendsStore, type ShareConfigStore } from '../friends/store';
+import { SyncError } from './backend';
 import { generateCode, normalizeCode } from './code';
 import { deriveVault, type Vault } from './crypto';
-import { createBackend } from './firestoreBackend';
+import { createBackend, type Backend } from './firestoreBackend';
 import { moveToSynced } from './move';
 import { createSyncRepo } from './syncRepo';
 
-let shared: SyncBackend | undefined;
+let shared: Backend | undefined;
 const backend = () => (shared ??= createBackend());
+
+/** The database, for what does not need a synced collection, such as looking at a friend's wishlist. */
+export const sharedBackend = backend;
 
 export interface Session {
   code: string;
   repo: Repository;
+  /** The wishlists you follow, kept with the collection so that every device has the same ones. */
+  friends: FriendsStore;
+  /** Your own sharing settings, kept with the collection so that every device can publish. */
+  shareConfig: ShareConfigStore;
+  /** Names the collection. Sharing a wishlist proves its maker holds a sync code with it. */
+  vaultId: string;
+  backend: Backend;
   /** Moves records saved only on this device into the collection. */
   moveFrom: (local: Repository, onProgress?: (done: number, total: number) => void) => Promise<number>;
 }
 
 function session(code: string, vault: Vault): Session {
   const repo = createSyncRepo(backend(), vault);
-  return { code, repo, moveFrom: (local, onProgress) => moveToSynced(local, repo, backend(), vault, onProgress) };
+  return {
+    code,
+    repo,
+    friends: createSyncedFriends(backend(), vault),
+    shareConfig: createSyncedShareConfig(backend(), vault),
+    vaultId: vault.id,
+    backend: backend(),
+    moveFrom: (local, onProgress) => moveToSynced(local, repo, backend(), vault, onProgress),
+  };
 }
 
 /** Opens a collection already linked to this device. Works offline. */

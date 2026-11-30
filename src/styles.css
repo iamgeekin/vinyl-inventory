@@ -292,6 +292,60 @@ mark { background: transparent; color: var(--accent); }
 .wish-open > .cover-blank, .sheet-item > .cover-blank { background: radial-gradient(circle, var(--bg) 0 4%, var(--accent) 5% 20%, transparent 21%), repeating-radial-gradient(circle, var(--line-strong) 0 2px, var(--line) 2px 4px) !important; }
 .wish-open > .cover-blank > span, .sheet-item > .cover-blank > span { display: none; }
 
+/* ---------- Friends' wishlists ---------- */
+/* Up to three sleeves, the first in front. */
+.cover-stack { position: relative; flex-shrink: 0; width: 64px; height: 64px; }
+.stack-item { position: absolute; left: calc(var(--i) * 7px); top: calc(14px - var(--i) * 7px); width: 50px; height: 50px; border-radius: 5px; overflow: hidden; box-shadow: 0 2px 6px rgb(0 0 0 / 0.35); }
+.stack-item > .cover { width: 100%; height: 100%; border-radius: 0; }
+/* Too small for lettering. */
+.stack-item > .cover-blank > span { display: none; }
+.cover-stack.is-empty { display: flex; align-items: center; justify-content: center; border: 2px dashed var(--line-strong); border-radius: 8px; color: var(--muted); }
+.cover-stack.is-empty svg { width: 26px; height: 26px; }
+
+.friend { flex-wrap: nowrap; padding-right: 0; }
+.friend .wish-open { padding-right: 0.5rem; }
+.friend .wish-open::after { content: ''; flex-shrink: 0; width: 8px; height: 8px; margin: 0 0.75rem 0 auto; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.wish > .round-button { margin: 0.5rem 0; }
+.new-tag { display: inline-block; margin-left: 0.375rem; padding: 0 0.4rem; border-radius: 8px; background: var(--fill); color: var(--fill-ink); font: 800 0.6875rem/1.6 var(--sans); letter-spacing: 0.03em; text-transform: uppercase; vertical-align: 0.15em; }
+
+/* Your own sharing, as a card. */
+.share-card .row.grow { flex-wrap: wrap; gap: 0.75rem; }
+.share-badge { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--bg); color: var(--accent); }
+.share-badge svg { width: 24px; height: 24px; }
+.share-words { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+.share-card .row.grow > .button { margin-left: auto; }
+
+/* A friend's page: how up to date the list is, with a way to ask again. */
+.friend-controls { padding: 0.25rem 1rem 0.5rem; }
+.friend-page .wish-list { gap: 0.75rem; padding-top: 0; }
+.friend-page .group { margin-top: 0.5rem; }
+.friend-page .notice { display: flex; align-items: center; gap: 0.625rem; margin: 0; font-size: 0.9375rem; }
+.friend-page .notice svg { flex-shrink: 0; width: 22px; height: 22px; color: var(--accent); }
+.sync-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.5rem; min-height: 44px; padding: 0 0.875rem; color: var(--muted); font-size: 0.875rem; }
+.sync-line.empty { justify-content: center; padding: 3rem 1.5rem; }
+.sync-line > span { display: inline-flex; align-items: center; }
+.sync-line .link { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0 0.25rem; font-size: 0.9375rem; font-weight: 600; }
+.sync-line .link svg { width: 18px; height: 18px; }
+.spin { flex-shrink: 0; width: 16px; height: 16px; margin-right: 0.5rem; border: 2px solid var(--line-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+
+/* Sharing and adding, in sheets. */
+.button svg { flex-shrink: 0; width: 20px; height: 20px; }
+.share-intro { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 0.25rem 0.5rem; text-align: center; }
+.row.two { flex-wrap: wrap; }
+.row.two > .button { flex: 1 1 8rem; }
+.card.sync-code img { width: 200px; }
+.card.sync-code .sync-code-text { font-size: 1rem; letter-spacing: 0.02em; }
+.actions > .button.danger { color: var(--danger); }
+/* A group with a single row is rounded on all four corners. */
+.sheet-body fieldset > legend + :last-child { border-radius: 16px; }
+.lookup { display: flex; flex-direction: column; gap: 0.875rem; }
+.lookup:empty { display: none; }
+.lookup > .error { padding: 0 0.875rem; font-size: 0.9375rem; }
+.card.found { border: 1.5px solid var(--accent); }
+.card.found .match-row { flex-wrap: nowrap; }
+
 /* ---------- Record page ---------- */
 .hero { position: relative; flex-shrink: 0; height: min(300px, 42dvh); overflow: hidden; background: var(--glow); }
 .hero > .cover { position: relative; width: auto; height: 100%; border-radius: 0; box-shadow: 16px 0 40px rgb(0 0 0 / 0.6); }

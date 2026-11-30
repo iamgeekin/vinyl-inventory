@@ -19,8 +19,8 @@ const lastShown: Record<string, string> = {};
 /** The floating iPhone tab bar, with search set apart at its end. */
 export function TabBar() {
   const { pathname, search } = useLocation();
-  // A wish's own page belongs to the Wishlist tab.
-  const selected = UNDER_SHELF.includes(pathname) ? '/' : pathname.startsWith('/wish/') ? '/wishlist' : pathname;
+  // A wish's own page, and a friend's wishlist, belong to the Wishlist tab.
+  const selected = UNDER_SHELF.includes(pathname) ? '/' : /^\/(wish|friend)\//.test(pathname) ? '/wishlist' : pathname;
   lastShown[pathname] = search;
 
   const tab = ({ to, label, Icon, SelectedIcon }: (typeof TABS)[number]) => {
