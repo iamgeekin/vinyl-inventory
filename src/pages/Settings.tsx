@@ -131,6 +131,10 @@ export function Settings() {
             Import from Discogs
             <NextIcon />
           </Link>
+          <Link className="disclosure" to="/discogs/refresh">
+            Fill in details from Discogs
+            <NextIcon />
+          </Link>
           <Link className="disclosure" to="/discogs">
             Send to Discogs
             <NextIcon />

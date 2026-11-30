@@ -9,6 +9,7 @@ import { FriendsProvider } from './friends/FriendsContext';
 import { Add } from './pages/Add';
 import { Discogs } from './pages/Discogs';
 import { DiscogsImport } from './pages/DiscogsImport';
+import { DiscogsRefresh } from './pages/DiscogsRefresh';
 import { EditRecord } from './pages/EditRecord';
 import { Follow } from './pages/Follow';
 import { FriendWish } from './pages/FriendWish';
@@ -78,6 +79,7 @@ function Layout() {
             <Route path="/settings" element={<Settings />} />
             <Route path="/discogs" element={<Discogs />} />
             <Route path="/discogs/import" element={<DiscogsImport />} />
+            <Route path="/discogs/refresh" element={<DiscogsRefresh />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>

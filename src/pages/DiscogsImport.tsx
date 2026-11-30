@@ -118,8 +118,9 @@ export function DiscogsImport() {
           <p className="muted small">
             Copies the records in your Discogs collection into this app. Nothing on Discogs is changed. Each record comes
             with its artist, title, year, label, catalogue number, format, genres, cover, rating, condition and notes, and
-            is tagged with its Discogs folder. Tracklists, countries, barcodes and prices are not part of a Discogs
-            collection listing, so they stay empty.
+            is tagged with its Discogs folder. Tracklists, countries and barcodes are not part of a Discogs collection
+            listing, so they start empty: afterwards, use <Link to="/discogs/refresh">Fill in details</Link> to add them.
+            Discogs keeps no price or purchase date.
           </p>
           {repo.kind === 'synced' && (
             <p className="muted small">This collection is synced, so everyone who shares it gets the records you import.</p>

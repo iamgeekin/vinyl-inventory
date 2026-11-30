@@ -169,6 +169,14 @@ export function discogsCollection(token: string, { wait = sleep, onPause }: Opti
       return found;
     },
 
+    /** A whole release, with the tracklist, country and barcode that a collection listing leaves out. */
+    async release(id: number, signal?: AbortSignal): Promise<DiscogsRelease> {
+      const data = await read<DiscogsRelease>(`${API}/releases/${id}`, signal);
+      // A reply of the wrong shape must not pass for a release with nothing to add.
+      if (typeof data?.id !== 'number') throw new LookupError('Discogs sent an unexpected reply. Try again.');
+      return data;
+    },
+
     /** Adds one copy. Once sent, the request is left to finish even if `signal` is aborted. */
     async add(username: string, releaseId: number, signal?: AbortSignal): Promise<void> {
       const url = `${API}/users/${encodeURIComponent(username)}/collection/folders/${ADD_FOLDER}/releases/${releaseId}`;
