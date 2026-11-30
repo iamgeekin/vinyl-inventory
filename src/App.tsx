@@ -8,6 +8,7 @@ import { WishActionsProvider } from './components/wishlist/WishActions';
 import { FriendsProvider } from './friends/FriendsContext';
 import { Add } from './pages/Add';
 import { Discogs } from './pages/Discogs';
+import { DiscogsImport } from './pages/DiscogsImport';
 import { EditRecord } from './pages/EditRecord';
 import { Follow } from './pages/Follow';
 import { FriendWish } from './pages/FriendWish';
@@ -76,6 +77,7 @@ function Layout() {
             <Route path="/stats" element={<Stats />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/discogs" element={<Discogs />} />
+            <Route path="/discogs/import" element={<DiscogsImport />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
