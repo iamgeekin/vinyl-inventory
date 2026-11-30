@@ -68,15 +68,6 @@
 .card.found { border: 1.5px solid var(--accent); }
 .card.found .match-row { flex-wrap: nowrap; }
 
-/* ---------- In a shop (an idea) ---------- */
-.friend-wants { display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: var(--bg); }
-.friend-want { display: flex; align-items: center; gap: 0.75rem; min-height: 64px; padding: 0.5rem 0.75rem; border: 0; background: none; color: var(--text); text-align: left; }
-.friend-want + .friend-want { border-top: 0.5px solid var(--line-strong); }
-.friend-want .avatar { width: 44px; height: 44px; font-size: 1.125rem; }
-.friend-want::after { content: ''; flex-shrink: 0; width: 8px; height: 8px; margin: 0 0.25rem 0 auto; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
-.friend-want:active { background: var(--line); }
-.card.match .match-row > .cover { width: 72px; }
-
 /* Five tabs and Search share the width of a phone. */
 .tab-group:has(.tab:nth-child(5)) .tab { font-size: 10.5px; }
 

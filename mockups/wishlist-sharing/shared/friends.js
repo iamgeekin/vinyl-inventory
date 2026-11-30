@@ -132,7 +132,7 @@ window.Friends = (() => {
   const clone = (f) => ({ ...f, wishes: f.wishes.map((w) => ({ ...w })) });
   const state = {
     friends: FRIENDS(),
-    share: { on: true, name: 'Alex', limits: true, notes: false, code: MY_CODE },
+    share: { on: true, name: 'Alex', limits: true, notes: true, code: MY_CODE },
     // Which list a home screen shows: your own or your friends'. The options decide how it is chosen.
     view: 'mine',
     fsort: 'priority',
@@ -287,23 +287,6 @@ window.Friends = (() => {
         <section class="side"><h2>Details</h2><dl class="details">${details.map(([k, v]) => `<div><dt class="muted">${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>
         <div class="actions in-card"><button type="button" class="button" data-act="link">Find copies on Discogs</button><button type="button" class="button" data-act="share">Share</button></div>
       </div></div>`;
-  }
-
-  /* ---------- In a shop: friends who want what you scanned (an idea, not a decision) ---------- */
-  function shop() {
-    const barcode = Array.from({ length: 38 }, (_, i) => `<i style="width:${[2, 4, 2, 6, 3][i % 5]}px"></i>`).join('');
-    const found = state.friends.filter((f) => f.status === 'ok').map((f) => ({ f, w: f.wishes.find((x) => x.id === 'slow-harvest') })).filter((x) => x.w);
-    if (!found.length) return `<div class="screen">${W.largeTitle('Add a record', '', '')}<div class="empty"><p class="muted">No friend wants this record.</p></div></div>`;
-    const row = ({ f, w }) => `<button type="button" class="friend-want" data-act="fopen" data-id="${f.id}~${w.id}">${avatar(f)}<span class="wish-words"><span class="result-title">${esc(f.name)}</span><span class="small">${W.PRIORITY[w.priority]}${f.limits ? ` · ${w.max == null ? 'no limit' : `up to ${W.money(w.max)}`}` : ''}</span><span class="muted small">${esc(W.pressing(w))}</span></span></button>`;
-    return `<div class="screen">${W.largeTitle('Add a record', '', W.segmented('noop', 'barcode', { barcode: 'Barcode', photo: 'Cover photo', type: 'Type' }, 'How to find it'))}
-      <div class="page-body">
-        <div class="viewfinder short"><div class="fake-barcode" aria-hidden="true">${barcode}</div><div class="frame"></div><p>Found 5 012345 678911</p></div>
-        <section class="card match" aria-label="Friends who want this">
-          <p class="match-flag" role="status">${J.people}<span>${found.length === 1 ? `${esc(found[0].f.name)} wants this` : `${found.length} friends want this`}</span></p>
-          <div class="match-row">${W.cover(found[0].w, 'match-cover')}<div><p class="result-title">${esc(found[0].w.title)}</p><p class="muted small">${esc(found[0].w.artist)} · ${found[0].w.year}</p></div></div>
-          <div class="friend-wants">${found.map(row).join('')}</div>
-          <p class="muted small">As of each friend’s last visit here. Nothing is fetched in the shop.</p>
-        </section></div></div>`;
   }
 
   /* ---------- Layers ---------- */
@@ -609,7 +592,7 @@ window.Friends = (() => {
     listen();
     W.start({
       ...config,
-      screens: { friend: friendPage, fwish: fwishPage, scan: shop },
+      screens: { friend: friendPage, fwish: fwishPage },
       sheets: { share: shareSheet, follow: followSheet },
       alerts: ALERTS,
       menu: friendMenu,
