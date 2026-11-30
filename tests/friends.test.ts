@@ -6,12 +6,13 @@ import { copyFriends, listFriends } from '../src/friends/move';
 import { buildSharedList, parseSharedList, releaseOfShared, sameList, sharedRecord, wishFromShared, type SharedList } from '../src/friends/payload';
 import { lookUp, publish, startShare, stopShare } from '../src/friends/service';
 import { createSyncedFriends, createSyncedShareConfig, newWishes, normalizeFriend, normalizeShareConfig, type Friend, type FriendsStore } from '../src/friends/store';
+import { explain, isRefused } from '../src/friends/problems';
 import { ago } from '../src/friends/text';
 import { emptyRecord, type VinylRecord } from '../src/data/types';
 import { matchWish, newWish, type WishedRecord } from '../src/data/wishlist';
 import { generateCode } from '../src/sync/code';
 import { deriveVault, type Sealed } from '../src/sync/crypto';
-import type { Kind, StoredItem, SyncBackend } from '../src/sync/backend';
+import { SyncError, type Kind, type StoredItem, type SyncBackend } from '../src/sync/backend';
 
 const wished = (id: string, change: Partial<VinylRecord> = {}, wish = {}): WishedRecord => ({
   ...emptyRecord('USD'), id, artist: 'North Pier', title: id, ...change, wish: { ...newWish('', 1000), ...wish },
@@ -513,6 +514,27 @@ describe('what is new on a friend’s list', () => {
     expect(normalizeFriend({ id: 'x', code: generateShareCode(), seen: 'a' })?.seen).toBeNull();
     expect(normalizeFriend({ id: 'x', code: generateShareCode() })?.seen).toBeNull();
     expect(normalizeFriend({ id: 'x', code: generateShareCode(), seen: Array.from({ length: 900 }, (_, i) => `w${i}`) })?.seen).toHaveLength(400);
+  });
+});
+
+describe('saying what went wrong', () => {
+  it('tells someone whose database rules are old what to do, not a code', () => {
+    for (const refused of [new SyncError('failed', 'permission-denied'), Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' })]) {
+      expect(isRefused(refused)).toBe(true);
+      expect(explain(refused)).toMatch(/Publish the newest firestore\.rules/);
+      expect(explain(refused)).not.toMatch(/permission-denied/);
+    }
+  });
+
+  it('leaves every other problem in its own words', () => {
+    const offline = new SyncError('offline');
+    expect(isRefused(offline)).toBe(false);
+    expect(explain(offline)).toBe(offline.message);
+    expect(isRefused(new SyncError('failed', 'unavailable'))).toBe(false);
+    expect(explain(new Error('plain'))).toBe('plain');
+    expect(explain('text')).toBe('text');
+    expect(isRefused(null)).toBe(false);
+    expect(isRefused(undefined)).toBe(false);
   });
 });
 

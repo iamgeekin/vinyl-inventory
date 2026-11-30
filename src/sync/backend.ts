@@ -41,10 +41,13 @@ const MESSAGES: Record<SyncProblem, string> = {
 
 export class SyncError extends Error {
   readonly problem: SyncProblem;
+  /** What the database said, such as `permission-denied`, or ''. */
+  readonly detail: string;
   constructor(problem: SyncProblem, detail = '') {
     super(detail ? `${MESSAGES[problem]} (${detail})` : MESSAGES[problem]);
     this.name = 'SyncError';
     this.problem = problem;
+    this.detail = detail;
   }
 }
 

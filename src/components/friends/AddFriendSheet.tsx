@@ -4,6 +4,7 @@ import { checkShareCode, formatShareCode } from '../../friends/code';
 import { useFriends } from '../../friends/FriendsContext';
 import type { SharedList } from '../../friends/payload';
 import { cleanName } from '../../friends/payload';
+import { explain } from '../../friends/problems';
 import { Sheet } from '../Sheet';
 import { CheckIcon, PasteIcon, ScanIcon } from '../Icons';
 import { useToast } from '../Toast';
@@ -59,7 +60,7 @@ export function AddFriendSheet({ initialCode = '', replaceId, onClose }: Props) 
     setLookup({ code, status: 'looking' });
     look(code).then(
       (looked) => live && setLookup(looked.state === 'ok' ? { code, status: 'found', list: looked.list } : { code, status: 'missing' }),
-      (e: Error) => live && setLookup({ code, status: 'failed', message: e.message }),
+      (e: Error) => live && setLookup({ code, status: 'failed', message: explain(e) }),
     );
     return () => {
       live = false;
@@ -91,7 +92,7 @@ export function AddFriendSheet({ initialCode = '', replaceId, onClose }: Props) 
         navigate(`/friend/${friend.id}`);
       }
     } catch (e) {
-      toast(`Could not add it: ${(e as Error).message}`);
+      toast(`Could not add it: ${explain(e)}`);
       setSaving(false);
     }
   };

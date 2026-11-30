@@ -74,9 +74,21 @@ function FriendRow({ friend }: { friend: Friend }) {
 
 /** What the Friends side of the Wishlist shows: your own sharing, then the lists you follow. */
 export function FriendsView() {
-  const { friends, ready } = useFriends();
+  const { friends, ready, problem, retry } = useFriends();
   const { openAdd } = useFriendActions();
-  if (!ready) return <p className="empty muted">Loading your friends…</p>;
+  // Nothing is said while finding out: with none followed, which is how it starts, there is nothing to wait for.
+  if (!ready) return null;
+  if (problem) {
+    return (
+      <div className="wish-list">
+        <section className="card" role="alert">
+          <h2>Friends are not available yet</h2>
+          <p className="muted small">{problem}</p>
+          <button type="button" className="button" onClick={retry}>Try Again</button>
+        </section>
+      </div>
+    );
+  }
   return (
     <>
       <div className="wish-list">

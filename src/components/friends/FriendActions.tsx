@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { emptyRecord } from '../../data/types';
 import { useFriends } from '../../friends/FriendsContext';
 import { sharedRecord } from '../../friends/payload';
+import { explain } from '../../friends/problems';
 import { ago } from '../../friends/text';
 import { ActionMenu } from '../ActionMenu';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -72,10 +73,10 @@ export function FriendActionsProvider({ children }: { children: ReactNode }) {
       await remove(gone.id);
       toast(`${gone.name}’s wishlist removed`, {
         label: 'Undo',
-        run: () => restore(gone).catch((e: Error) => toast(`Could not undo: ${e.message}`)),
+        run: () => restore(gone).catch((e: Error) => toast(`Could not undo: ${explain(e)}`)),
       });
     } catch (e) {
-      toast(`Could not remove it: ${(e as Error).message}`);
+      toast(`Could not remove it: ${explain(e)}`);
     }
   };
 
@@ -110,7 +111,7 @@ export function FriendActionsProvider({ children }: { children: ReactNode }) {
               onClose={close}
               onSave={(name) => {
                 close();
-                rename(friend.id, name).catch((e: Error) => toast(`Could not save: ${e.message}`));
+                rename(friend.id, name).catch((e: Error) => toast(`Could not save: ${explain(e)}`));
               }}
             />
           )}
