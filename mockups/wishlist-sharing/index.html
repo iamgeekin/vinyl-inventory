@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wishlist sharing mockups</title>
+<link rel="stylesheet" href="../wishlist/shared/wishlist.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #101012; color: #f2f2f4; font: 400 15px/1.45 'Figtree Variable', system-ui, sans-serif; }
+  h1, h2 { margin: 0; font-family: 'Fraunces Variable', Georgia, serif; }
+  h1 { font-size: 28px; }
+  h2 { margin: 36px 0 4px; font-size: 20px; }
+  p { margin: 4px 0 0; color: #a9a9b2; }
+  a { display: inline-block; padding: 8px 0; color: #7fd1d9; font-weight: 600; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+  .controls div { display: flex; padding: 2px; border-radius: 24px; background: #222227; }
+  .controls button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; color: inherit; font: 600 14px 'Figtree Variable', system-ui, sans-serif; cursor: pointer; }
+  .controls button[aria-pressed='true'] { background: #7fd1d9; color: #101012; }
+  .frames { display: grid; grid-template-columns: repeat(auto-fill, calc(var(--w) * var(--k) * 1px + 14px)); gap: 28px 24px; margin-top: 14px; --k: 0.8; }
+  .frames.small { --k: 0.62; }
+  figure { margin: 0; }
+  .phone { width: calc(var(--w) * var(--k) * 1px + 14px); height: calc(var(--h) * var(--k) * 1px + 14px); padding: 7px; border-radius: calc(52px * var(--k)); background: #000; box-shadow: 0 0 0 1.5px #3a3a42, 0 18px 40px rgb(0 0 0 / 0.5); overflow: hidden; }
+  iframe { width: calc(var(--w) * 1px); height: calc(var(--h) * 1px); border: 0; border-radius: 46px; transform: scale(var(--k)); transform-origin: 0 0; }
+  figcaption { margin-top: 10px; }
+  figcaption b { font-size: 16px; }
+  figcaption p { font-size: 13.5px; }
+  @media (max-width: 480px) { body { padding: 16px; } .frames, .frames.small { --k: 0.78; } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Wishlist sharing mockups</h1>
+  <p>Every phone below works: tap, type a code, swipe a friend left, hold or right-click one, drag a sheet down. Invented people and records; nothing is saved or sent.</p>
+  <div class="controls">
+    <div role="group" aria-label="Appearance" data-key="mode"><button data-value="light">Light</button><button data-value="dark">Dark</button><button data-value="night">Night</button></div>
+    <div role="group" aria-label="Text size" data-key="text"><button data-value="">Default text</button><button data-value="large">Large text</button></div>
+    <div role="group" aria-label="Phone size" data-key="phone"><button data-value="">390 × 844</button><button data-value="se">375 × 667</button></div>
+  </div>
+</header>
+
+<section id="options">
+  <h2>Three places for friends to live</h2>
+  <p>Each opens on its new part. In A, switch to Mine to see your own list; in C, the Wishlist tab is your own.</p>
+  <div class="frames">
+    <figure data-src="a-switch.html"><div class="phone"></div><figcaption><b>A · Mine / Friends</b><p>A switch at the top of the Wishlist tab. Friends are a list of people; your own list is one tap away. Recommended.</p><a>Open on its own</a></figcaption></figure>
+    <figure data-src="b-strip.html"><div class="phone"></div><figcaption><b>B · Friends along the top</b><p>A row of faces above your own list. One tap to a friend, nothing new to learn.</p><a>Open on its own</a></figcaption></figure>
+    <figure data-src="c-tab.html"><div class="phone"></div><figcaption><b>C · A Friends tab</b><p>A fifth tab for friends and your sharing. The clearest place, with the most crowded tab bar.</p><a>Open on its own</a></figcaption></figure>
+  </div>
+</section>
+
+<section id="share">
+  <h2>Sharing your wishlist</h2>
+  <p>The same in all three. Reached from a Share button on your list, or from the card on the Friends side.</p>
+  <div class="frames small">
+    <figure data-src="a-switch.html" data-screen="share"><div class="phone"></div><figcaption><b>1 · Set it up</b><p>Choose what friends see before anything leaves the phone.</p></figcaption></figure>
+    <figure data-src="a-switch.html" data-screen="share-on"><div class="phone"></div><figcaption><b>2 · Code, QR and link</b><p>Three ways to hand it over. The QR code is real.</p></figcaption></figure>
+    <figure data-src="a-switch.html" data-screen="stop-share"><div class="phone"></div><figcaption><b>3 · Stop sharing</b><p>Says what happens to the copy. Making a new code asks the same way.</p></figcaption></figure>
+  </div>
+</section>
+
+<section id="follow">
+  <h2>Adding a friend’s wishlist</h2>
+  <p>Paste or scan under any option, or just open the link a friend sends. Type a code to watch it being checked.</p>
+  <div class="frames small">
+    <figure data-src="a-switch.html" data-screen="follow"><div class="phone"></div><figcaption><b>4 · Paste or scan</b><p>One field takes a code or a whole link.</p></figcaption></figure>
+    <figure data-src="a-switch.html" data-screen="follow-found"><div class="phone"></div><figcaption><b>5 · Found</b><p>A preview, and a name of your own, before it is added.</p></figcaption></figure>
+    <figure data-src="a-switch.html" data-screen="link"><div class="phone"></div><figcaption><b>6 · From a link</b><p>A friend’s link opens the app on this sheet.</p></figcaption></figure>
+    <figure data-src="a-switch.html" data-screen="follow-sync"><div class="phone"></div><figcaption><b>7 · The wrong code</b><p>A sync code is told apart from a wishlist code.</p></figcaption></figure>
+  </div>
+</section>
+
+<section id="read">
+  <h2>Reading a friend’s wishlist</h2>
+  <p>Opening a list fetches it again. What arrived since your last visit leads, and is marked until you have seen it.</p>
+  <div class="frames small">
+    <figure data-src="a-switch.html" data-screen="updating"><div class="phone"></div><figcaption><b>8 · Updating</b><p>The copy on the phone is shown while the new one arrives.</p></figcaption></figure>
+    <figure data-src="a-switch.html" data-screen="friend"><div class="phone"></div><figcaption><b>9 · Their list</b><p>Priority, limits and what is new. A heart saves a wish to yours.</p></figcaption></figure>
+    <figure data-src="a-switch.html" data-screen="fwish"><div class="phone"></div><figcaption><b>10 · One wish</b><p>Read-only, with previews and one button to keep it.</p></figcaption></figure>
+    <figure data-src="a-switch.html" data-screen="priya"><div class="phone"></div><figcaption><b>11 · Limits kept private</b><p>No prices, and no price sorting, when a friend hides them.</p></figcaption></figure>
+  </div>
+</section>
+
+<section id="edge">
+  <h2>When it does not go to plan</h2>
+  <div class="frames small">
+    <figure data-src="a-switch.html" data-screen="offline"><div class="phone"></div><figcaption><b>12 · Offline</b><p>The last copy, with its date.</p></figcaption></figure>
+    <figure data-src="a-switch.html" data-screen="gone"><div class="phone"></div><figcaption><b>13 · Stopped sharing</b><p>Nothing of their list stays behind. Enter a new code, or remove.</p></figcaption></figure>
+    <figure data-src="a-switch.html" data-screen="empty-friends"><div class="phone"></div><figcaption><b>14 · No friends yet</b><p>Says how to start.</p></figcaption></figure>
+  </div>
+</section>
+
+<script>
+(() => {
+  const query = new URLSearchParams(location.search);
+  const state = { mode: query.get('mode') || 'dark', text: query.get('text') || '', phone: query.get('phone') || '' };
+  // ?only=options, share, follow, read or edge (several, with commas) shows those parts, for screenshots.
+  const only = query.get('only');
+  if (only) {
+    document.querySelectorAll('section').forEach((s) => (s.hidden = !only.split(',').includes(s.id)));
+    document.querySelectorAll('header, h1').forEach((el) => (el.hidden = true));
+    document.querySelectorAll('figcaption a').forEach((a) => a.remove());
+  }
+
+  function draw() {
+    const [w, h] = state.phone === 'se' ? [375, 667] : [390, 844];
+    document.documentElement.style.setProperty('--w', w);
+    document.documentElement.style.setProperty('--h', h);
+    document.querySelectorAll('.controls [data-key]').forEach((group) =>
+      group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.value === state[group.dataset.key])));
+    document.querySelectorAll('figure').forEach((figure) => {
+      if (figure.closest('section').hidden) return;
+      const params = new URLSearchParams({ mode: state.mode });
+      if (figure.dataset.screen) params.set('screen', figure.dataset.screen);
+      if (state.text) params.set('text', state.text);
+      if (query.has('still')) params.set('still', '1');
+      const src = `${figure.dataset.src}?${params}`;
+      const frame = document.createElement('iframe');
+      frame.src = src;
+      frame.title = figure.querySelector('b').textContent;
+      figure.querySelector('.phone').replaceChildren(frame);
+      const link = figure.querySelector('a');
+      if (link) link.href = src;
+    });
+  }
+
+  document.querySelector('.controls').addEventListener('click', (e) => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    state[button.parentElement.dataset.key] = button.dataset.value;
+    draw();
+  });
+  draw();
+})();
+</script>
+</body>
+</html>

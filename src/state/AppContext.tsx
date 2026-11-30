@@ -5,6 +5,8 @@ import type { Repository } from '../data/repository';
 import { loadSettings, storeSettings } from '../data/settingsStore';
 import { defaultSettings, type Settings, type VinylRecord } from '../data/types';
 import { splitWishes, type WishedRecord } from '../data/wishlist';
+import { copyFriends } from '../friends/move';
+import { createLocalFriends, type FriendsStore } from '../friends/store';
 import { isSample, copyToDevice } from '../sync/move';
 import type { Session } from '../sync/session';
 import { readCode, storeCode } from '../sync/storedCode';
@@ -27,6 +29,10 @@ export interface SyncState {
 
 interface AppState {
   repo: Repository;
+  /** The wishlists you follow: with the collection when it is synced, on this device when not. */
+  friendsStore: FriendsStore;
+  /** The synced collection, or null when records are kept on this device only. */
+  session: Session | null;
   /** The records you own. Wishes are kept apart, so that nothing counts them by mistake. */
   records: VinylRecord[];
   /** The records you are looking for. */
@@ -62,6 +68,7 @@ interface ProviderProps {
 
 export function AppProvider({ children, splash }: ProviderProps) {
   const [local] = useState(createLocalRepo);
+  const [localFriends] = useState(createLocalFriends);
   const [code, setCode] = useState(() => (cloudEnabled ? readCode() : null));
   const [session, setSession] = useState<Session | null>(null);
   const [startError, setStartError] = useState('');
@@ -132,12 +139,20 @@ export function AppProvider({ children, splash }: ProviderProps) {
   }, []);
 
   const move = async (target: Session) => {
+    let said = '';
     try {
       const moved = await target.moveFrom(local, (done, total) => setMessage(`Adding record ${done} of ${total}…`));
-      return moved ? ` ${plural(moved)} from this device added.` : '';
+      said = moved ? ` ${plural(moved)} from this device added.` : '';
     } catch (e) {
-      return ` Some records are still only on this device: ${(e as Error).message}`;
+      said = ` Some records are still only on this device: ${(e as Error).message}`;
     }
+    // The wishlists you follow come along, so that every device has the same ones.
+    try {
+      await copyFriends(localFriends, target.friends, false);
+    } catch (e) {
+      said += ` Friends are still only on this device: ${(e as Error).message}`;
+    }
+    return said;
   };
 
   const link = (opened: Session) => {
@@ -156,8 +171,11 @@ export function AppProvider({ children, splash }: ProviderProps) {
   if (startError && code) return splash(startError, unlink);
   if (!repo) return splash('Opening your collection…');
 
+  const synced = code && session?.code === code ? session : null;
   const value: AppState = {
     repo,
+    friendsStore: synced ? synced.friends : localFriends,
+    session: synced,
     records,
     wishes,
     everything,
@@ -197,6 +215,8 @@ export function AppProvider({ children, splash }: ProviderProps) {
         task('Copying records to this device…', async () => {
           if (!current) throw new Error('Wait until the collection has loaded, then try again.');
           const missing = await copyToDevice(current, repo, local);
+          // Friends stay on this device too, since they were only ever in the collection.
+          await copyFriends(session!.friends, localFriends, true).catch(() => 0);
           unlink();
           return `Syncing is off. A copy of ${plural(current.length)} is on this device.${
             missing ? ` ${missing} saved covers could not be copied.` : ''

@@ -4,7 +4,12 @@ import { ConfirmDialog } from './ConfirmDialog';
 
 interface Props {
   title: string;
-  confirmLabel: string;
+  /** The action at the top right. Leave it out for a sheet that is only closed, or whose action is in its body. */
+  confirmLabel?: string;
+  /** Cancel by default. An empty string leaves the button out. */
+  cancelLabel?: string;
+  /** Dims the action until the sheet has what it needs. */
+  confirmDisabled?: boolean;
   /** Whether anything has been changed, which closing the sheet would lose. */
   changed: boolean;
   onSubmit: () => void;
@@ -13,7 +18,7 @@ interface Props {
 }
 
 /** A short form that comes up from below, with Cancel and its action at the top. */
-export function Sheet({ title, confirmLabel, changed, onSubmit, onClose, children }: Props) {
+export function Sheet({ title, confirmLabel, cancelLabel = 'Cancel', confirmDisabled = false, changed, onSubmit, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement | null>(null);
   const [discarding, setDiscarding] = useState(false);
   const titleId = useId();
@@ -65,9 +70,9 @@ export function Sheet({ title, confirmLabel, changed, onSubmit, onClose, childre
         <div className="sheet-head">
           <div className="grabber" aria-hidden="true" />
           <header className="sheet-bar">
-            <button type="button" className="button" onClick={cancel}>Cancel</button>
+            {cancelLabel ? <button type="button" className="button" onClick={cancel}>{cancelLabel}</button> : <span />}
             <h2 id={titleId}>{title}</h2>
-            <button type="submit" className="button primary">{confirmLabel}</button>
+            {confirmLabel ? <button type="submit" className="button primary" disabled={confirmDisabled}>{confirmLabel}</button> : <span />}
           </header>
         </div>
         <div className="sheet-body">{children}</div>

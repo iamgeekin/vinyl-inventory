@@ -1,0 +1,76 @@
+/*
+ * Only what is new for sharing a wishlist. src/styles.css and ../../wishlist/shared/wishlist.css
+ * are loaded first, so that these mockups look like the app and these rules can move into it.
+ */
+
+/* ---------- People, and a stack of their covers ---------- */
+.avatar { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; font: 600 1.625rem/1 var(--serif); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 28%, transparent); }
+.avatar svg { width: 26px; height: 26px; }
+/* Up to three sleeves, the one that comes first in front. */
+.cover-stack { position: relative; flex-shrink: 0; width: 64px; height: 64px; }
+.cover-stack img { position: absolute; left: calc(var(--i) * 7px); top: calc(14px - var(--i) * 7px); width: 50px; height: 50px; border-radius: 5px; box-shadow: 0 2px 6px rgb(0 0 0 / 0.35); filter: var(--art); }
+.cover-stack.is-empty { display: flex; align-items: center; justify-content: center; border: 2px dashed var(--line-strong); border-radius: 8px; color: var(--muted); }
+.cover-stack.is-empty svg { width: 26px; height: 26px; }
+
+/* ---------- Rows of friends ---------- */
+.friend { flex-wrap: nowrap; padding-right: 0; }
+.friend .wish-open { padding-right: 0.5rem; }
+.friend .wish-open::after { content: ''; flex-shrink: 0; width: 8px; height: 8px; margin: 0 0.75rem 0 0.25rem; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.wish > .round-button { margin: 0.5rem 0; }
+.new-tag { display: inline-block; margin-left: 0.375rem; padding: 0 0.4rem; border-radius: 8px; background: var(--fill); color: var(--fill-ink); font: 800 0.6875rem/1.6 var(--sans); letter-spacing: 0.03em; text-transform: uppercase; vertical-align: 0.15em; }
+
+/* ---------- Your sharing, as a card ---------- */
+.share-card .row.grow { flex-wrap: wrap; gap: 0.75rem; }
+.share-badge { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--bg); color: var(--accent); }
+.share-badge svg { width: 24px; height: 24px; }
+.share-words { flex: 1 1 9rem; min-width: 0; }
+.share-card .row.grow > .button { margin-left: auto; }
+
+/* ---------- A friend's page ---------- */
+.friend-controls { padding: 0.25rem 1rem 0.5rem; }
+.friend-page .wish-list { gap: 0.75rem; padding-top: 0; }
+.friend-page .group { margin-top: 0.5rem; }
+.friend-page .notice { display: flex; align-items: center; gap: 0.625rem; margin: 0; font-size: 0.9375rem; }
+.friend-page .notice svg { flex-shrink: 0; width: 22px; height: 22px; color: var(--accent); }
+/* How up to date the list is, with a way to ask again. */
+.sync-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.5rem; min-height: 44px; padding: 0 0.875rem; color: var(--muted); font-size: 0.875rem; }
+.sync-line > span { display: inline-flex; align-items: center; }
+.sync-line .link { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0 0.25rem; font-size: 0.9375rem; font-weight: 600; }
+.sync-line .link svg { width: 18px; height: 18px; }
+.spin { flex-shrink: 0; width: 16px; height: 16px; margin-right: 0.5rem; border: 2px solid var(--line-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Friends along the top of the wishlist (option B) ---------- */
+.people { display: flex; gap: 0.25rem; flex-shrink: 0; overflow-x: auto; padding: 0.25rem 0.75rem 0.5rem; scrollbar-width: none; }
+.person { display: flex; flex: 0 0 76px; flex-direction: column; align-items: center; gap: 0.375rem; min-width: 0; padding: 0.25rem 0 0; border: 0; background: none; color: var(--text); font-size: 0.8125rem; font-weight: 600; }
+.person .avatar { width: 60px; height: 60px; font-size: 1.5rem; }
+.person-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person.is-add { color: var(--accent); }
+.person.is-add .avatar { border: 2px dashed var(--accent); background: none; box-shadow: none; }
+.person.is-gone .avatar { border: 2px dashed var(--line-strong); background: none; box-shadow: none; color: var(--muted); }
+.person:active { opacity: 0.6; }
+
+/* Icons beside the words of a button. */
+.button svg { flex-shrink: 0; width: 20px; height: 20px; }
+
+/* ---------- Sheets ---------- */
+/* A group with one row is rounded on all four corners. */
+.sheet-body fieldset > legend + :last-child { border-radius: 16px; }
+.card.sync-code .sync-code-text { font-size: 1rem; letter-spacing: 0.02em; }
+.share-intro { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 0.25rem 0.5rem; text-align: center; }
+.row.two { flex-wrap: wrap; }
+.row.two > .button { flex: 1 1 8rem; }
+.card.sync-code img { width: 200px; }
+.actions > .button.danger { color: var(--danger); }
+.lookup { display: flex; flex-direction: column; gap: 0.875rem; }
+.lookup:empty { display: none; }
+.lookup > .error { padding: 0 0.875rem; font-size: 0.9375rem; }
+.card.found { border: 1.5px solid var(--accent); }
+.card.found .match-row { flex-wrap: nowrap; }
+
+/* Five tabs and Search share the width of a phone. */
+.tab-group:has(.tab:nth-child(5)) .tab { font-size: 10.5px; }
+
+/* ---------- Larger text: rows wrap instead of running off the side ---------- */
+.share-card .share-words, .friend .wish-words { overflow-wrap: anywhere; }
+.sheet-bar h2 { overflow-wrap: normal; }

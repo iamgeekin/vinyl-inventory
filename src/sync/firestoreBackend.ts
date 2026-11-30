@@ -1,10 +1,11 @@
 import { initializeApp, FirebaseError } from 'firebase/app';
 import {
-  Bytes, collection, doc, getDocFromCache, getDocFromServer, getDocsFromServer, initializeFirestore, limit,
+  Bytes, collection, connectFirestoreEmulator, doc, getDocFromCache, getDocFromServer, getDocsFromServer, initializeFirestore, limit,
   onSnapshot, persistentLocalCache, persistentMultipleTabManager, query, serverTimestamp, setDoc, writeBatch,
-  type DocumentData,
+  type DocumentData, type Firestore,
 } from 'firebase/firestore';
 import { firebaseConfig } from '../config';
+import type { ShareBackend } from '../friends/backend';
 import { SyncError, withTimeout, type Kind, type SyncBackend } from './backend';
 import type { Sealed } from './crypto';
 
@@ -17,13 +18,31 @@ const fromDoc = (data: DocumentData | undefined): Sealed | null =>
     ? { iv: new Uint8Array(data.iv.toUint8Array()), data: new Uint8Array(data.data.toUint8Array()) }
     : null;
 
-/** Vault layout: vaults/{id} holds the invite check; records and covers sit beneath it. */
-export function createBackend(): SyncBackend {
-  const db = initializeFirestore(initializeApp(firebaseConfig), {
+export type Backend = SyncBackend & ShareBackend;
+
+// One connection for everything, because a database can only be set up once.
+let database: Firestore | undefined;
+function connect(): Firestore {
+  if (database) return database;
+  database = initializeFirestore(initializeApp(firebaseConfig), {
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
   });
+  // For trying the app against a local copy of the database, such as `VITE_FIRESTORE_EMULATOR=127.0.0.1:8080`.
+  const emulator = import.meta.env.VITE_FIRESTORE_EMULATOR;
+  if (emulator) connectFirestoreEmulator(database, emulator.split(':')[0], Number(emulator.split(':')[1]));
+  return database;
+}
+
+/**
+ * Vault layout: vaults/{id} holds the invite check; records, covers, friends and the sharing
+ * settings sit beneath it. Shared wishlists: shares/{id} proves its maker held a sync code, and
+ * shares/{id}/list/current is the copy that friends read.
+ */
+export function createBackend(): Backend {
+  const db = connect();
   const items = (vault: string, kind: Kind) => collection(db, 'vaults', vault, kind);
   const item = (vault: string, kind: Kind, id: string) => doc(db, 'vaults', vault, kind, id);
+  const copy = (share: string) => doc(db, 'shares', share, 'list', 'current');
 
   return {
     async createVault(vault, invite) {
@@ -76,6 +95,40 @@ export function createBackend(): SyncBackend {
         else batch.delete(item(vault, w.kind, w.id));
       }
       return batch.commit();
+    },
+
+    async createShare(share, vault, anchor, sealed) {
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'shares', share), { vault, createdAt: serverTimestamp() });
+      batch.set(copy(share), { n: 0, anchor: Bytes.fromUint8Array(anchor), ...toDoc(sealed) });
+      try {
+        await withTimeout(batch.commit());
+      } catch (e) {
+        throw e instanceof SyncError ? e : new SyncError('failed', code(e));
+      }
+    },
+    async readShare(share, from) {
+      let data: DocumentData | undefined;
+      try {
+        const snapshot = await withTimeout((from === 'cache' ? getDocFromCache : getDocFromServer)(copy(share)));
+        data = snapshot.data();
+      } catch (e) {
+        // Nothing kept on the device is not an error; being unable to ask the server is.
+        if (from === 'cache') return null;
+        if (code(e) === 'unavailable') throw new SyncError('offline');
+        throw e instanceof SyncError ? e : new SyncError('failed', code(e));
+      }
+      if (!data) return null;
+      const stopped = data.stopped === true;
+      return { n: typeof data.n === 'number' ? data.n : 0, stopped, sealed: stopped ? null : fromDoc(data) };
+    },
+    async updateShare(share, n, key, anchor, sealed) {
+      const change = { v: 1, n, key: Bytes.fromUint8Array(key), anchor: Bytes.fromUint8Array(anchor) };
+      try {
+        await withTimeout(setDoc(copy(share), sealed ? { ...change, ...toDoc(sealed) } : { ...change, stopped: true }));
+      } catch (e) {
+        throw e instanceof SyncError ? e : new SyncError('failed', code(e));
+      }
     },
   };
 }

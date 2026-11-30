@@ -9,13 +9,15 @@ const ACTIONS = 160;
 interface Props {
   /** The screen Edit opens, or what it does. */
   edit: string | (() => void);
+  /** What the button that Edit stands for says. */
+  editLabel?: string;
   removeLabel?: string;
   onRemove: () => void;
   children: ReactNode;
 }
 
 /** A list row that slides left to show Edit and Delete, as in iPhone lists. */
-export function SwipeRow({ edit, removeLabel = 'Delete', onRemove, children }: Props) {
+export function SwipeRow({ edit, editLabel = 'Edit', removeLabel = 'Delete', onRemove, children }: Props) {
   const [open, setOpen] = useState(false);
   // Where the finger has the row, while it is being dragged.
   const [dragged, setDragged] = useState<number | null>(null);
@@ -57,9 +59,9 @@ export function SwipeRow({ edit, removeLabel = 'Delete', onRemove, children }: P
     >
       <div className="swipe-actions" style={{ visibility: offset ? 'visible' : 'hidden' }}>
         {typeof edit === 'string' ? (
-          <Link className="swipe-edit" to={edit} draggable={false}>Edit</Link>
+          <Link className="swipe-edit" to={edit} draggable={false}>{editLabel}</Link>
         ) : (
-          <button type="button" className="swipe-edit" onClick={() => { setOpen(false); edit(); }}>Edit</button>
+          <button type="button" className="swipe-edit" onClick={() => { setOpen(false); edit(); }}>{editLabel}</button>
         )}
         <button type="button" className="swipe-delete" onClick={() => { setOpen(false); onRemove(); }}>{removeLabel}</button>
       </div>

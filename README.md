@@ -1,6 +1,6 @@
 # Vinyl Inventory
 
-A phone-friendly web app for tracking a vinyl record collection: cover art, price, purchase date, edition and tracklist, with barcode scanning, cover-photo recognition, a record shelf to browse, search across artists, albums and songs, and a wishlist of records you are looking for.
+A phone-friendly web app for tracking a vinyl record collection: cover art, price, purchase date, edition and tracklist, with barcode scanning, cover-photo recognition, a record shelf to browse, search across artists, albums and songs, and a wishlist of records you are looking for, which you can share with friends.
 
 It installs to the home screen and keeps working offline. It is published with GitHub Pages and syncs through Firebase.
 
@@ -28,7 +28,7 @@ There are no accounts or logins. The free Spark plan is enough. You only need th
 
 1. In the [Firebase console](https://console.firebase.google.com/), create a project. Google Analytics is not needed.
 2. **Firestore Database > Create database:** keep the default database, start in **production mode**, and pick the region nearest you. The region cannot be changed later.
-3. **Firestore Database > Rules:** replace everything with the contents of [`firestore.rules`](firestore.rules) and **Publish**.
+3. **Firestore Database > Rules:** replace everything with the contents of [`firestore.rules`](firestore.rules) and **Publish**. Do this again whenever the file changes: sharing a wishlist (below) needs the newer rules, and without them it fails with a permission error.
 4. **Firestore Database > Data > Start collection:** collection ID `config`, document ID `access`, one field named `invite` of type **string**. Its value is your **invite phrase**: make up a long one (at least 8 characters, several words is better).
 5. **Project settings > General > Your apps:** add a **Web app** (no Firebase Hosting). From the config it shows, you need `apiKey`, `projectId` and `appId`.
 6. For the published site, in the GitHub repository open **Settings > Secrets and variables > Actions > Variables** and add `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID` and `VITE_FIREBASE_APP_ID`. For local testing, copy `.env.example` to `.env.local` and fill them in.
@@ -54,6 +54,17 @@ Never put the invite phrase in this repository.
 - **Removing a collection from the server:** delete its document under `vaults`, including its subcollections, in the console.
 - **Settings stay on each device**, including the Discogs token and appearance.
 - **Clearing a browser's data** unlinks that device. Link it again with the code.
+
+## Testing the database rules
+
+`npm test` does not need Firebase. The database rules are tested separately, against Google's Firestore emulator, which needs Java:
+
+```powershell
+npm install --no-save --legacy-peer-deps firebase-tools @firebase/rules-unit-testing
+npx firebase emulators:exec --only firestore --project demo-vinyl "node scripts/check-rules.mjs"
+```
+
+Run it again whenever `firestore.rules` changes. To try the whole app against the emulator instead of your real project, start it with `npx firebase emulators:start --only firestore --project demo-vinyl`, add a document `config/access` with a field `invite` of at least 8 characters, and run `npm run dev` with `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID` (`demo-vinyl`), `VITE_FIREBASE_APP_ID` and `VITE_FIRESTORE_EMULATOR=127.0.0.1:8080` set.
 
 ## Publish with GitHub Pages
 
@@ -128,6 +139,32 @@ A wish is a record you are looking for. It sits on its own **Wishlist** tab, apa
 - **Sharing:** the share button on a wish's page, or **Share** in its press-and-hold menu. See [Share a record](#share-a-record).
 - **Older copies of the app:** wishes sync as records, so the database rules need no change. A device that has not updated yet shows them on its shelf, and editing one there makes it an owned record.
 
+## Share your wishlist with friends
+
+Give a friend a code or a link and they can see your whole wishlist, and keep it on their phone: it updates whenever they open it. Under **Wishlist**, the **Mine / Friends** switch chooses between your own list and the lists you follow.
+
+| To do this | In the app |
+|---|---|
+| Share your wishlist | **Friends > Share Wishlist**, or the share button beside **+** on **Mine**. Enter the name friends will see, choose what they see, then **Create Share Link** |
+| Hand it over | **Share Link…** opens the phone's share sheet. **Copy Code** and **Copy Link** copy them, and a friend can scan the QR code |
+| Change what friends see | **Manage** on the card at the top of **Friends**. **Price limits** and **Notes** are on to start with; the artist, title, pressing and priority are always shared |
+| Cut someone off | **Make a New Code…**. The old code stops working, and friends who had it are told. Send the new one to the friends you still want |
+| Stop | **Stop Sharing…** deletes the shared copy. Your wishlist stays on your device |
+| Follow a friend's list | **Friends > +**, then paste their code or link, or scan their QR code. Or open the link they sent. Their name is yours to change: swipe the friend left for **Rename** |
+| Look at it | Tap the friend. The list is fetched again each time it opens, with **Refresh** to ask once more. What arrived since your last look leads, marked **New** |
+| Keep a wish | The heart on a friend's wish saves it to your own wishlist, where you set your own priority and limit. A filled heart means it is already there |
+
+- **Friends can look but never change anything,** and never see your collection, what you paid, or your notes if you keep them private. You cannot see who has your code, so to cut someone off make a new one.
+- **A wishlist code starts with WISH.** A sync code never does, so the two cannot be mixed up: pasting a sync code where a wishlist code goes is refused, and says why.
+- **Needs a database.** Following a friend needs the app to be built with Firebase settings. Sharing your own wishlist also needs your collection to be synced, because the keys that stop anyone else changing your shared list are kept with it. That also lets any of your devices keep the shared list up to date.
+- **Friends' codes follow you across devices** when your collection is synced. Without sync they stay on that device, and move into the collection if you start syncing.
+- **Offline:** the last copy of each friend's list is kept on the device and shown with the date, and a note says it could not be updated. A friend who has stopped sharing leaves nothing of their list behind.
+- **On iPhone,** a link tapped in Messages opens in Safari, not the app on your Home Screen, which has its own storage. Copy the link and paste it under **Friends > +** in the app instead.
+- **How it is kept private:** your shared list is encrypted on your device with a key made from its code, so the database holds only scrambled bytes. To let friends read but not write, with no accounts, a change has to present a one-time key that only your devices can make; see `firestore.rules`.
+- **Limits:** about 300 wishes. A cover that is only on your device, such as your own photo of a sleeve, goes along as a small picture; covers linked from Discogs and the like are linked to.
+- **Stopping syncing on one device does not stop your sharing:** your other devices keep the shared list up to date. End it from **Manage**.
+- **Pull down to refresh** is not built. Use **Refresh**.
+
 ## Share a record
 
 The share button beside **Edit**, on a record's page or a wish's page, opens the phone's own share sheet with a Discogs link, to send through Messages, Mail or another app, or to copy.
@@ -180,9 +217,13 @@ config/access                      your invite phrase (you create this; apps can
 vaults/{vault}                     one per synced collection; {vault} is a fingerprint of its code
 vaults/{vault}/records/{record}    record details, wishes included, encrypted
 vaults/{vault}/covers/{record}     JPEG thumbnail, under 100 KB before encryption
+vaults/{vault}/friends/{friend}    a wishlist you follow: its code and your name for it, encrypted
+vaults/{vault}/share/mine          your own sharing: its code, key secret and settings, encrypted
+shares/{share}                     proves its maker held a sync code; cannot be read or listed
+shares/{share}/list/current        the shared copy that friends read, encrypted, changed only with a one-time key
 ```
 
-Without syncing, records and covers are in the browser's own storage. Settings are always there.
+Without syncing, records, covers and the friends you follow are in the browser's own storage. Settings, and the last copy of each friend's list, are always there.
 
 **Settings > Export backup** saves everything to a JSON file that can be imported again. There is also a CSV export for spreadsheets.
 
@@ -225,8 +266,10 @@ The app follows iPhone conventions without changing the look above:
 | Slide a finger along | A row of spines | Pulls out each record it passes |
 | Press and hold | A spine, cover or search result | Menu to open, edit or delete |
 | Press and hold | A wish | Menu to mark as bought, edit, share or remove |
+| Press and hold | A friend | Menu to open, rename or remove |
 | Swipe left | An album in search results | Shows **Edit** and **Delete** |
 | Swipe left | A wish | Shows **Edit** and **Remove** |
+| Swipe left | A friend | Shows **Rename** and **Remove** |
 | Pull down from the top | The add or edit form, or a sheet | Closes it, asking first if you changed anything |
 
 Everything a gesture does can also be done with buttons. Going back is the phone's own swipe from the screen edge. With a mouse, a right click opens the press-and-hold menu.
@@ -252,6 +295,7 @@ A record's page has a sideways layout too, under the same condition. The back bu
 | `src/sync` | Sync codes, encryption and Firestore |
 | `src/lookup` | Discogs, MusicBrainz and iTunes |
 | `src/discogs` | Sending records to a Discogs collection |
+| `src/friends` | Sharing your wishlist and following friends': codes, encryption, the shared copy, storage and its screens' state |
 | `src/preview` | Matching and playing track previews |
 | `src/turntable` | The turntable's geometry, the side it plays and what it says about the sound, and the dragging and spinning |
 | `src/scan` | Barcode camera, text reading, artwork and thumbnails |

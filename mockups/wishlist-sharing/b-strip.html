@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>B · Friends along the top</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../wishlist/shared/wishlist.css">
+<link rel="stylesheet" href="shared/friends.css">
+</head>
+<body>
+<div id="root"></div>
+<script src="../wishlist/shared/theme.js"></script>
+<script src="../wishlist/shared/data.js"></script>
+<script src="../wishlist/shared/ui.js"></script>
+<script src="shared/qr.js"></script>
+<script src="shared/friends.js"></script>
+<script>
+(() => {
+  const W = window.Wish;
+  const F = window.Friends;
+  const { I, esc } = W;
+  const { J } = F;
+  const RANK = { grail: 0, want: 1, maybe: 2 };
+
+  // A friend is a face. One who stopped sharing is a lock.
+  const person = (f) => {
+    const gone = f.status === 'gone';
+    return `<button type="button" class="person${gone ? ' is-gone' : ''}" data-act="friend" data-id="${f.id}" data-hold="friend:${f.id}" aria-label="${esc(f.name)}’s wishlist${gone ? ', stopped sharing' : ''}">
+      ${gone ? `<span class="avatar" aria-hidden="true">${J.lock}</span>` : F.avatar(f)}<span class="person-name">${esc(f.name)}</span></button>`;
+  };
+  const add = `<button type="button" class="person is-add" data-act="follow-sheet" aria-label="Add a friend’s wishlist"><span class="avatar" aria-hidden="true">${J.personAdd}</span><span class="person-name">Add friend</span></button>`;
+
+  F.start({
+    tabs: ['shelf', 'wishlist', 'add', 'stats'],
+    selectedTab: 'wishlist',
+    screenKey: () => F.state.mine.sort,
+    focus: (state) => [...state.wishes].sort((a, b) => RANK[a.priority] - RANK[b.priority])[0],
+    home: (state) => {
+      const head = W.largeTitle(`Wishlist <span class="muted">${state.wishes.length}</span>`,
+        `${W.modeButton()}${W.roundButton('share-sheet', 'Share your wishlist', J.share)}${W.roundButton('search', 'Add a wish', I.plus)}`);
+      return `<div class="screen">${head}
+        <div class="people" aria-label="Friends’ wishlists">${F.state.friends.map(person).join('')}${add}</div>
+        ${state.wishes.length ? F.sortChips() : ''}${F.mineBody()}</div>`;
+    },
+  });
+})();
+</script>
+</body>
+</html>

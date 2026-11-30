@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A · Mine and Friends</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../wishlist/shared/wishlist.css">
+<link rel="stylesheet" href="shared/friends.css">
+</head>
+<body>
+<div id="root"></div>
+<script src="../wishlist/shared/theme.js"></script>
+<script src="../wishlist/shared/data.js"></script>
+<script src="../wishlist/shared/ui.js"></script>
+<script src="shared/qr.js"></script>
+<script src="shared/friends.js"></script>
+<script>
+(() => {
+  const W = window.Wish;
+  const F = window.Friends;
+  const { I } = W;
+  const { J } = F;
+  const RANK = { grail: 0, want: 1, maybe: 2 };
+
+  // Shown on Friends first, which is the new part. ?screen=mine opens the other side.
+  F.state.view = 'friends';
+
+  F.start({
+    tabs: ['shelf', 'wishlist', 'add', 'stats'],
+    selectedTab: 'wishlist',
+    friendsHome: true,
+    screenKey: () => `${F.state.view}${F.state.mine.sort}`,
+    // The page takes the colours of the first record listed, whichever list that is.
+    focus: (state) => F.state.view === 'friends'
+      ? F.state.friends.find((f) => f.wishes.length)?.wishes[0]
+      : [...state.wishes].sort((a, b) => RANK[a.priority] - RANK[b.priority])[0],
+    home: (state) => {
+      const mine = F.state.view === 'mine';
+      const actions = mine
+        ? `${W.modeButton()}${W.roundButton('share-sheet', 'Share your wishlist', J.share)}${W.roundButton('search', 'Add a wish', I.plus)}`
+        : `${W.modeButton()}${W.roundButton('follow-sheet', 'Add a friend’s wishlist', J.personAdd)}`;
+      const count = mine ? state.wishes.length : F.state.friends.length;
+      const head = W.largeTitle(`Wishlist <span class="muted">${count}</span>`, actions,
+        W.segmented('view', F.state.view, { mine: 'Mine', friends: 'Friends' }, 'Whose wishlist'));
+      return `<div class="screen">${head}${mine ? `${state.wishes.length ? F.sortChips() : ''}${F.mineBody()}` : F.friendsBody()}</div>`;
+    },
+    actions: { view: (key) => { F.state.view = key; W.render(); } },
+  });
+})();
+</script>
+</body>
+</html>

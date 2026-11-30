@@ -15,15 +15,70 @@ service cloud.firestore {
         && request.resource.data.invite.size() >= 8
         && request.resource.data.invite == get(/databases/$(database)/documents/config/access).data.invite;
 
-      // The contents are encrypted by the app before they arrive.
+      // The contents are encrypted by the app before they arrive. `friends` and `share`
+      // hold the wishlists you follow and your own sharing settings.
       match /{kind}/{item} {
-        allow read, delete: if kind in ['records', 'covers']
+        allow read, delete: if kind in ['records', 'covers', 'friends', 'share']
           && exists(/databases/$(database)/documents/vaults/$(vault));
-        allow create, update: if kind in ['records', 'covers']
+        allow create, update: if kind in ['records', 'covers', 'friends', 'share']
           && exists(/databases/$(database)/documents/vaults/$(vault))
           && request.resource.data.keys().hasOnly(['v', 'iv', 'data'])
           && request.resource.data.iv is bytes
           && request.resource.data.data is bytes;
+      }
+    }
+
+    // A shared wishlist is a copy of one wishlist, encrypted with a key made from its code.
+    // Its id is a fingerprint of the code. Anyone with the code can read it; nobody can list
+    // or delete shares. Only the owner can change it, and without accounts that is proved with
+    // one-time keys: the copy holds the SHA-256 of the key for its next change, a change must
+    // present that key, and in the same step names the hash of the key after it. A key shows
+    // up in the stored copy only once it has been used, when it no longer opens anything.
+    match /shares/{share} {
+
+      // Only a holder of a sync code can start sharing, so strangers cannot fill the database.
+      // This document cannot be read, listed or changed afterwards.
+      allow create: if share.matches('^[0-9a-f]{64}$')
+        && request.resource.data.keys().hasOnly(['vault', 'createdAt'])
+        && request.resource.data.vault is string
+        && request.resource.data.vault.matches('^[0-9a-f]{64}$')
+        && exists(/databases/$(database)/documents/vaults/$(request.resource.data.vault));
+
+      match /list/{current} {
+        allow get: if current == 'current';
+
+        // Made together with the share, in one batch.
+        allow create: if current == 'current'
+          && existsAfter(/databases/$(database)/documents/shares/$(share))
+          && request.resource.data.keys().hasOnly(['v', 'n', 'anchor', 'iv', 'data'])
+          && request.resource.data.v == 1
+          && request.resource.data.n == 0
+          && request.resource.data.anchor is bytes
+          && request.resource.data.anchor.size() == 32
+          && request.resource.data.iv is bytes
+          && request.resource.data.iv.size() == 12
+          && request.resource.data.data is bytes
+          && request.resource.data.data.size() <= 900000;
+
+        // A new copy, or a note that sharing has stopped, which replaces the copy with nothing.
+        allow update: if current == 'current'
+          && request.resource.data.v == 1
+          && request.resource.data.n == resource.data.n + 1
+          && request.resource.data.key is bytes
+          && request.resource.data.key.size() == 32
+          && hashing.sha256(request.resource.data.key) == resource.data.anchor
+          && request.resource.data.anchor is bytes
+          && request.resource.data.anchor.size() == 32
+          && request.resource.data.anchor != resource.data.anchor
+          && (
+            (request.resource.data.keys().hasOnly(['v', 'n', 'anchor', 'key', 'stopped'])
+              && request.resource.data.stopped == true)
+            || (request.resource.data.keys().hasOnly(['v', 'n', 'anchor', 'key', 'iv', 'data'])
+              && request.resource.data.iv is bytes
+              && request.resource.data.iv.size() == 12
+              && request.resource.data.data is bytes
+              && request.resource.data.data.size() <= 900000)
+          );
       }
     }
 

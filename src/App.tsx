@@ -1,12 +1,17 @@
 import { useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { FriendActionsProvider } from './components/friends/FriendActions';
 import { RecordMenuProvider } from './components/RecordMenu';
 import { TabBar } from './components/TabBar';
 import { ToastProvider } from './components/Toast';
 import { WishActionsProvider } from './components/wishlist/WishActions';
+import { FriendsProvider } from './friends/FriendsContext';
 import { Add } from './pages/Add';
 import { Discogs } from './pages/Discogs';
 import { EditRecord } from './pages/EditRecord';
+import { Follow } from './pages/Follow';
+import { FriendWish } from './pages/FriendWish';
+import { FriendWishlist } from './pages/FriendWishlist';
 import { RecordDetail } from './pages/RecordDetail';
 import { Search } from './pages/Search';
 import { Settings } from './pages/Settings';
@@ -22,7 +27,7 @@ import { PHONE_LANDSCAPE, useMediaQuery } from './theme/useMediaQuery';
 /** How a newly opened screen arrives: from the side, or up from below for a form. */
 function entrance(pathname: string): string {
   if (pathname === '/new' || pathname.endsWith('/edit')) return 'sheet';
-  return /^\/(record\/|wish\/|settings|discogs)/.test(pathname) ? 'push' : '';
+  return /^\/(record\/|wish\/|friend\/|settings|discogs)/.test(pathname) ? 'push' : '';
 }
 
 function Layout() {
@@ -35,7 +40,7 @@ function Layout() {
   // The record page, the form, the sideways shelf and a sideways wish page use the full height.
   const showTabs =
     !/^\/(new|record\/)/.test(pathname) &&
-    !(sideways && ((pathname === '/' && records.length > 0) || pathname.startsWith('/wish/')));
+    !(sideways && ((pathname === '/' && records.length > 0) || pathname.startsWith('/wish/') || /^\/friend\/[^/]+\/wish\//.test(pathname)));
 
   useEffect(() => {
     if (settingsReady) setAppearance(settings.appearance);
@@ -60,6 +65,9 @@ function Layout() {
             <Route path="/search" element={<Search />} />
             <Route path="/wishlist" element={<Wishlist />} />
             <Route path="/wish/:id" element={<WishDetail />} />
+            <Route path="/friend/:id" element={<FriendWishlist />} />
+            <Route path="/friend/:id/wish/:wishId" element={<FriendWish />} />
+            <Route path="/follow/:code" element={<Follow />} />
             <Route path="/add" element={<Add />} />
             <Route path="/new" element={<EditRecord />} />
             <Route path="/record/:id" element={<RecordDetail />} />
@@ -95,7 +103,11 @@ export function App() {
         <ToastProvider>
           <RecordMenuProvider>
             <WishActionsProvider>
-              <Layout />
+              <FriendsProvider>
+                <FriendActionsProvider>
+                  <Layout />
+                </FriendActionsProvider>
+              </FriendsProvider>
             </WishActionsProvider>
           </RecordMenuProvider>
         </ToastProvider>

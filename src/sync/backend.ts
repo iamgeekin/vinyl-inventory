@@ -1,6 +1,7 @@
 import type { Sealed } from './crypto';
 
-export type Kind = 'records' | 'covers';
+/** `friends` holds the wishlists you follow, and `share` your own sharing settings. */
+export type Kind = 'records' | 'covers' | 'friends' | 'share';
 
 export interface StoredItem {
   id: string;
