@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · A Friends tab</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../wishlist/shared/wishlist.css">
+<link rel="stylesheet" href="shared/friends.css">
+</head>
+<body>
+<div id="root"></div>
+<script src="../wishlist/shared/theme.js"></script>
+<script src="../wishlist/shared/data.js"></script>
+<script src="../wishlist/shared/ui.js"></script>
+<script src="shared/qr.js"></script>
+<script src="shared/friends.js"></script>
+<script>
+(() => {
+  const W = window.Wish;
+  const F = window.Friends;
+  const { I } = W;
+  const { J } = F;
+  const RANK = { grail: 0, want: 1, maybe: 2 };
+  const SORTS = { priority: 'Priority', price: 'Price', added: 'Added' };
+  const NAMES = { shelf: 'Shelf', stats: 'Stats' };
+
+  // The Friends tab is the new part, so it is what opens first. ?screen=mine opens the Wishlist tab.
+  F.state.view = 'friends';
+
+  F.start({
+    // Five tabs and Search: the cost of this option.
+    tabs: ['shelf', 'wishlist', 'friends', 'add', 'stats'],
+    extraTabs: { friends: ['Friends', J.people, J.peopleFill] },
+    selectedTab: 'wishlist',
+    friendsHome: true,
+    // A friend's pages belong to the Friends tab, as a wish's pages belong to Wishlist.
+    tabFor: (t) => ['friend', 'fwish'].includes(t.name) ? 'friends' : t.name === 'home' ? (F.state.view === 'friends' ? 'friends' : 'wishlist') : undefined,
+    screenKey: () => `${F.state.view}${F.state.mine.sort}`,
+    focus: (state) => F.state.view === 'friends'
+      ? F.state.friends.find((f) => f.wishes.length)?.wishes[0]
+      : [...state.wishes].sort((a, b) => RANK[a.priority] - RANK[b.priority])[0],
+    home: (state) => {
+      if (F.state.view === 'friends') {
+        const head = W.largeTitle(`Friends <span class="muted">${F.state.friends.length}</span>`,
+          `${W.modeButton()}${W.roundButton('follow-sheet', 'Add a friend’s wishlist', J.personAdd)}`);
+        return `<div class="screen">${head}${F.friendsBody()}</div>`;
+      }
+      // The Wishlist tab stays as it is, with a button to share it.
+      const head = W.largeTitle(`Wishlist <span class="muted">${state.wishes.length}</span>`,
+        `${W.modeButton()}${W.roundButton('share-sheet', 'Share your wishlist', J.share)}${W.roundButton('search', 'Add a wish', I.plus)}`,
+        state.wishes.length ? W.segmented('sort', F.state.mine.sort, SORTS, 'Sort by') : '');
+      return `<div class="screen">${head}${F.mineBody()}</div>`;
+    },
+    actions: {
+      tab: (key) => {
+        const S = W.state;
+        W.closeLayers();
+        if (key === 'search') { S.stack = [{ name: 'home' }, { name: 'search' }]; return W.render(); }
+        if (key === 'add') { S.stack = [{ name: 'home' }, { name: 'scan' }]; return W.render(); }
+        if (key === 'wishlist' || key === 'friends') {
+          const view = key === 'friends' ? 'friends' : 'mine';
+          const already = F.state.view === view && S.stack.length === 1;
+          F.state.view = view;
+          S.stack = [{ name: 'home' }];
+          W.render();
+          if (already) document.querySelector('.screen')?.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        W.toast(`Opens ${NAMES[key]}, as today`);
+      },
+    },
+  });
+})();
+</script>
+</body>
+</html>

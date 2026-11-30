@@ -1,6 +1,10 @@
 /*
  * What the three options share: icons, the tab bar, the screens and sheets of the
  * wishlist feature, and gestures. Each option supplies only its home screen.
+ *
+ * The wishlist-sharing mockups reuse this file. For them `start` also takes optional
+ * `screens`, `sheets`, `alerts`, `menu`, `colors`, `submit`, `tabFor` and `extraTabs`.
+ * None of them changes what the first three options do.
  */
 window.Wish = (() => {
   const { themeFor } = window.Theme;
@@ -66,10 +70,11 @@ window.Wish = (() => {
   const TABS = { shelf: ['Shelf', I.shelf, I.shelfFill], wishlist: ['Wishlist', I.heart, I.heartFill], add: ['Add', I.add, I.add], stats: ['Stats', I.stats, I.stats] };
   function tabBar() {
     const named = { search: 'search', scan: 'add' }[top().name];
-    const on = named ?? config.selectedTab;
+    // `tabFor` and `extraTabs` are for mockups with a tab of their own.
+    const on = named ?? config.tabFor?.(top()) ?? config.selectedTab;
     const tab = (key, label, icon, selected) =>
       `<button type="button" class="tab" data-act="tab" data-id="${key}" ${on === key ? 'aria-current="page"' : ''}>${on === key ? selected : icon}<span>${label}</span></button>`;
-    return `<nav class="tabbar" aria-label="Main"><div class="tab-group glass">${config.tabs.map((k) => tab(k, ...TABS[k])).join('')}</div><div class="tab-search glass">${tab('search', 'Search', I.search, I.searchBold)}</div></nav>`;
+    return `<nav class="tabbar" aria-label="Main"><div class="tab-group glass">${config.tabs.map((k) => tab(k, ...(config.extraTabs?.[k] ?? TABS[k]))).join('')}</div><div class="tab-search glass">${tab('search', 'Search', I.search, I.searchBold)}</div></nav>`;
   }
 
   const modeButton = () => `<button type="button" class="mode-button" data-act="mode" aria-label="Appearance: ${state.mode}. Change it">${I[state.mode]}</button>`;
@@ -214,6 +219,7 @@ window.Wish = (() => {
     const w = find(shown) ?? (top().name === 'home' ? config.focus?.(state) : null);
     // Screens with no record of their own keep the last colours.
     if (w) state.colors = [w.spine, w.pop];
+    else state.colors = config.colors?.(top(), state) ?? state.colors;
     const [main, pop] = state.colors ?? ['#161618', '#7fd1d9'];
     const root = document.documentElement;
     for (const [name, value] of Object.entries(themeFor(main, pop, state.mode))) root.style.setProperty(`--${name}`, value);
@@ -226,13 +232,17 @@ window.Wish = (() => {
     const key = `${screen.name}:${screen.id ?? ''}:${config.screenKey?.(state) ?? ''}`;
     const scroll = key === drawn ? nodes.app.querySelector('.screen')?.scrollTop : 0;
     drawn = key;
-    const body = screen.name === 'home' ? config.home(state) : SCREENS[screen.name](screen);
+    const body = screen.name === 'home' ? config.home(state) : (config.screens?.[screen.name] ?? SCREENS[screen.name])(screen);
     nodes.app.innerHTML = `<main><div class="route"${enter ? ` data-enter="${enter}"` : ''}>${body}</div></main>${tabBar()}`;
     const el = nodes.app.querySelector('.screen');
     if (el) el.scrollTop = scroll;
 
     const w = state.sheet && find(state.sheet.id);
-    const layer = state.alert ? alert_(state.alert) : state.sheet && w ? SHEETS[state.sheet.name](w) : state.menu ? menu(state.menu) : '';
+    // `alerts`, `sheets` and `menu` let a mockup draw layers about things other than a wish.
+    const layer = state.alert ? (config.alerts?.[state.alert.name]?.(state.alert) ?? alert_(state.alert))
+      : state.sheet && config.sheets?.[state.sheet.name] ? config.sheets[state.sheet.name](state.sheet)
+      : state.sheet && w ? SHEETS[state.sheet.name](w)
+      : state.menu ? (config.menu?.(state.menu) ?? menu(state.menu)) : '';
     const same = nodes.overlay.dataset.layer === layerKey();
     nodes.overlay.innerHTML = layer;
     nodes.overlay.dataset.layer = layerKey();
@@ -242,7 +252,8 @@ window.Wish = (() => {
     applyTheme();
     watchTitle();
   }
-  const layerKey = () => JSON.stringify(state.alert ? ['alert', state.alert.id] : state.sheet ? [state.sheet.name, state.sheet.id] : state.menu ? ['menu', state.menu.id] : []);
+  // An alert drawn `over` a sheet is the same layer, so that the sheet does not slide in again beneath it.
+  const layerKey = () => JSON.stringify(state.alert && !state.alert.over ? ['alert', state.alert.name, state.alert.id] : state.sheet ? [state.sheet.name, state.sheet.id] : state.menu ? ['menu', state.menu.id] : []);
 
   /* The large title shrinks into the bar once it has scrolled away. */
   let watcher;
@@ -322,6 +333,7 @@ window.Wish = (() => {
   const decimal = (text) => { const n = Number.parseFloat(String(text).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : null; };
 
   function submit(form) {
+    if (config.submit?.(form)) return;
     const w = find(form.dataset.id);
     const field = (name) => form.elements[name];
     if (form.dataset.form === 'bought') {
@@ -480,5 +492,5 @@ window.Wish = (() => {
     }
   }
 
-  return { start, render, push, state, I, esc, money, date, limit, pressing, budget, PRIORITY, cover, largeTitle, segmented, modeButton, roundButton, shelfHead, emptyState, toast };
+  return { start, render, push, back, closeLayers, find, state, I, esc, money, date, limit, pressing, budget, PRIORITY, cover, largeTitle, segmented, modeButton, roundButton, shelfHead, emptyState, toast };
 })();
