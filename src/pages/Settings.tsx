@@ -119,7 +119,7 @@ export function Settings() {
         <section className="card">
           <h2>Discogs</h2>
           <p className="muted small">
-            A personal token adds cover pictures to search results, allows more searches and lets you send records to your Discogs collection. Create one at{' '}
+            A personal token adds cover pictures to search results, allows more searches and lets you import your Discogs collection or send records to it. Create one at{' '}
             <a href="https://www.discogs.com/settings/developers" target="_blank" rel="noreferrer">discogs.com/settings/developers</a>.
             It stays on this device, is never synced, and is sent only to Discogs.
           </p>
@@ -127,6 +127,14 @@ export function Settings() {
             <input type="password" aria-label="Discogs personal access token" placeholder="Personal token" autoComplete="off" value={token} onChange={(e) => setTyped(e.target.value)} />
             <button type="submit" className="button" disabled={typed === null}>Save</button>
           </form>
+          <Link className="disclosure" to="/discogs/import">
+            Import from Discogs
+            <NextIcon />
+          </Link>
+          <Link className="disclosure" to="/discogs/refresh">
+            Fill in details from Discogs
+            <NextIcon />
+          </Link>
           <Link className="disclosure" to="/discogs">
             Send to Discogs
             <NextIcon />

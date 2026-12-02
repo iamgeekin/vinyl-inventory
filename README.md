@@ -82,13 +82,42 @@ If the repository has a different name, change `PAGES_BASE` in `vite.config.ts`.
 
 ## Discogs token
 
-Create a personal access token at [discogs.com/settings/developers](https://www.discogs.com/settings/developers) and paste it into the app under **Settings**. It adds cover pictures to search results, raises the request limit and is needed to send records to your collection. Do not put it in this repository.
+Create a personal access token at [discogs.com/settings/developers](https://www.discogs.com/settings/developers) and paste it into the app under **Settings**. It adds cover pictures to search results, raises the request limit and is needed to import your collection or send records to it. Do not put it in this repository.
+
+## Import your collection from Discogs
+
+With a token saved, open **Settings > Import from Discogs** and choose **Read my Discogs collection**. The app reads every folder, lists the records it does not have yet, and copies the ones you leave ticked into this app. To try it first, choose **Select none** and tick one record.
+
+- **Nothing on Discogs changes.** Deleting a record in the app leaves it on Discogs, and the other way round.
+- **What comes across:** artist, title, year, label, catalogue number, format and edition (colour, limited, and so on), genres, styles, the cover picture, your rating, and the media and sleeve condition and notes you entered on Discogs. The record keeps its link to its Discogs release.
+- **Folders:** a record in a folder of your own gets that folder's name as a tag. Records in **All** or **Uncategorized** get none.
+- **What does not:** tracklists, countries and barcodes are not in the list Discogs gives for a collection, so they start empty: add them afterwards with **Fill in details from Discogs**, below. Discogs keeps no purchase price or date, so those stay empty. The cover is linked to rather than saved, as for other Discogs pictures (see **How adding a record works**).
+- **Vinyl only:** CDs, cassettes and other formats are left out, and the screen says how many. Shellac and acetate discs are kept.
+- **Safe to repeat:** records are matched by Discogs release and number of copies. Records already in the app are never offered again or changed, and a second copy is imported only if Discogs holds more copies than the app.
+- **Possible duplicates:** a record you typed in without a Discogs link, whose artist and album look the same, is shown with a note and starts unticked. Tick it to import anyway.
+- **Wishlist:** records on your wishlist are left as they are, even if you have now imported them.
+- **Synced collections:** the records go to everyone who shares the code.
+- **Speed:** about a second per 100 records read, and the records are then saved straight away. Keep the screen open until it finishes. **Stop** ends it after the record being saved, and the records already saved stay.
+
+## Fill in details from Discogs
+
+Records imported from a Discogs collection have no tracklist, because the list Discogs gives for a collection leaves it out. Open **Settings > Fill in details from Discogs** to add it to all of them at once. The same works for any record that is linked to a Discogs release, however it was added.
+
+The app reads each record's full release from Discogs, and adds what the record is missing: the tracklist, and a missing country, barcode, label, catalogue number, year, genre or cover picture.
+
+- **Nothing is replaced.** A tracklist, country or note you entered stays as it is, and so do your ratings, conditions, prices, tags and edition details. A record is read again just before it is saved, so a change you or another device make while it runs is kept.
+- **Nothing on Discogs changes.**
+- **Which records:** those linked to a Discogs release with no tracklist. Tick **Also check records that already have a tracklist** to fill in a missing country, barcode or cover on all of them.
+- **Unlinked records:** a record typed in without a Discogs link has no release to read. Link it under **Send to Discogs > Not linked to Discogs**, then run this again.
+- **Speed:** one release a second, to stay within the Discogs request limit, so 300 albums take about 6 minutes. Two copies of one release are read once. Keep the screen open until it finishes.
+- **Stop and carry on:** **Stop** ends it after the record being saved. Run it again to carry on: records already filled in are not read again. The same happens if Discogs refuses a request or the connection drops, and the screen says why.
+- **Releases Discogs no longer has** are listed with a link and skipped. A release with no tracklist on Discogs stays without one and is offered again next time.
 
 ## Send your collection to Discogs
 
 With a token saved, open **Settings > Send to Discogs** and choose **Check my collection**. The app reads your Discogs collection, lists the records Discogs does not have, and adds the ones you leave ticked to the **Uncategorized** folder. To try it first, choose **Select none** and tick one record.
 
-- **One way only:** nothing on Discogs is changed or removed, and nothing is imported from it. Deleting a record in the app leaves it on Discogs.
+- **Adds only:** nothing on Discogs is changed or removed. Deleting a record in the app leaves it on Discogs. To bring records the other way, see **Import your collection from Discogs**.
 - **Only the release is sent:** condition, price, purchase details, notes and cover photos stay in the app.
 - **Linked records:** a record added from a Discogs result already knows its release. For others, choose **Find** under **Not linked to Discogs** and pick the pressing you own. The choice is saved with the record.
 - **Copies:** if the app holds two records of one release and Discogs has one, one more is added.
@@ -295,7 +324,7 @@ A record's page has a sideways layout too, under the same condition. The back bu
 | `src/data` | Record types, browser storage, settings, sorting, totals, wishlist rules, backup |
 | `src/sync` | Sync codes, encryption and Firestore |
 | `src/lookup` | Discogs, MusicBrainz and iTunes |
-| `src/discogs` | Sending records to a Discogs collection |
+| `src/discogs` | Reading a Discogs collection, importing it, filling in details and sending records to it |
 | `src/friends` | Sharing your wishlist and following friends': codes, encryption, the shared copy, storage and its screens' state |
 | `src/preview` | Matching and playing track previews |
 | `src/turntable` | The turntable's geometry, the side it plays and what it says about the sound, and the dragging and spinning |
