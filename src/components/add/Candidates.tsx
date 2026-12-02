@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
+import { releaseOf } from '../../data/wishlist';
+import { useWanted } from '../../friends/useWanted';
 import { SOURCE_NAMES, type Candidate } from '../../lookup/types';
 import { CoverImage } from '../Cover';
+import { WantedLines } from '../friends/WantedBy';
 
 interface Props {
   candidates: Candidate[];
@@ -15,6 +18,7 @@ interface Props {
 export const candidateKey = (c: Candidate) => `${c.source}:${c.id}`;
 
 export function Candidates({ candidates, onPick, busyKey, note, action }: Props) {
+  const wanted = useWanted();
   return (
     <ul className="candidates">
       {candidates.map((c) => (
@@ -33,6 +37,7 @@ export function Candidates({ candidates, onPick, busyKey, note, action }: Props)
                   {busyKey === candidateKey(c) ? 'Loading details…' : `From ${SOURCE_NAMES[c.source]}${c.isVinyl ? '' : ' · may not be the vinyl pressing'}`}
                 </span>
                 {note?.(c) && <span className="accent small">{note(c)}</span>}
+                <WantedLines wanters={wanted(releaseOf(c))} />
               </span>
             </span>
           </button>

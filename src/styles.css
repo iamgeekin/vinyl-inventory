@@ -384,6 +384,17 @@ mark { background: transparent; color: var(--accent); }
 .notes { white-space: pre-wrap; }
 .details > div { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; padding: 0.5rem 0; border-bottom: 0.5px solid var(--line-strong); font-size: 0.9375rem; }
 .details dd { text-align: right; }
+/* Friends who want a record: each row opens their wish. */
+.details > a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; padding: 0.5rem 0; border-bottom: 0.5px solid var(--line-strong); color: inherit; font-size: 0.9375rem; text-decoration: none; }
+.details > a:last-child { border-bottom: 0; }
+.details > a > .muted { text-align: right; }
+/* The note under a grouped list sits clear of it, here where the list is not in a form. */
+.side .footnote { margin-top: 0.5rem; }
+/* A line under a record in a list: which friends want it. */
+.wanted { display: flex; align-items: flex-start; gap: 0.3rem; color: var(--accent); font-weight: 600; }
+/* Level with the first line, when the words run to a second. */
+.wanted svg { width: 15px; height: 15px; margin-top: 0.2em; flex-shrink: 0; }
+.wanted.other { color: var(--muted); font-weight: 400; }
 
 /* A wish's page: only an outline where the disc would be. */
 .disc.is-wanted { border: 2px dashed var(--fill-ink); background: transparent; box-shadow: none; filter: none; }

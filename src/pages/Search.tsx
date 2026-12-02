@@ -1,12 +1,15 @@
 import { useDeferredValue, useMemo, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Cover } from '../components/Cover';
+import { WantedLines } from '../components/friends/WantedBy';
 import { SearchIcon } from '../components/Icons';
 import { LargeTitle } from '../components/NavBar';
 import { useRecordActions } from '../components/RecordMenu';
 import { DiscogsResults, useDiscogsSearch } from '../components/search/DiscogsResults';
 import { SwipeRow } from '../components/SwipeRow';
 import { formatMoney } from '../data/stats';
+import { useWanted } from '../friends/useWanted';
+import { releaseOfRecord } from '../friends/wanted';
 import { useHold } from '../gestures/useHold';
 import { normalizeText } from '../lookup/text';
 import { createSearch } from '../search';
@@ -57,7 +60,8 @@ export function Search() {
   const search = useMemo(() => createSearch(records), [records]);
   const results = useMemo(() => search(deferred), [search, deferred]);
   const discogs = useDiscogsSearch();
-  const set = (q: string, show: string, where: string = source) =>
+  const wanted = useWanted();
+  const set =(q: string, show: string, where: string = source) =>
     setParams(
       { ...(q && { q }), ...(show !== 'all' && { show }), ...(where === 'discogs' && { in: where }) },
       { replace: true },
@@ -152,6 +156,7 @@ export function Search() {
                     <span>
                       <span className="result-title">{highlight(track.title, terms)}</span>
                       <span className="muted small">{[track.artist || record.artist, track.duration].filter(Boolean).join(' · ')}</span>
+                      <WantedLines wanters={wanted(releaseOfRecord(record))} what="this record" />
                     </span>
                   </span>
                   <span className="result-foot small">
@@ -179,6 +184,7 @@ export function Search() {
                             .filter(Boolean)
                             .join(' · ')}
                         </span>
+                        <WantedLines wanters={wanted(releaseOfRecord(record))} />
                       </span>
                     </span>
                   </Link>

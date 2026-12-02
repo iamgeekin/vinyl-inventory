@@ -182,11 +182,13 @@ Give a friend a code or a link and they can see your whole wishlist, and keep it
 | Follow a friend's list | **Friends > +**, then paste their code or link, or scan their QR code. Or open the link they sent. Their name is yours to change: swipe the friend left for **Rename** |
 | Look at it | Tap the friend. The list is fetched again each time it opens, with **Refresh** to ask once more. What arrived since your last look leads, marked **New** |
 | Keep a wish | The heart on a friend's wish saves it to your own wishlist, where you set your own priority and limit. A filled heart means it is already there |
+| See who wants a record | Under a record in **Search** (your collection and Discogs) a line says "Marcus and Dana want this", or "wants another pressing" for a friend after a different one. A record's or wish's page lists them under **Wanted by**, with their priority; tap a name to open their wish |
 
 - **Friends can look but never change anything,** and never see your collection, what you paid, or your notes if you keep them private. You cannot see who has your code, so to cut someone off make a new one.
 - **A wishlist code starts with WISH.** A sync code never does, so the two cannot be mixed up: pasting a sync code where a wishlist code goes is refused, and says why.
 - **Needs a database.** Following a friend needs the app to be built with Firebase settings. Sharing your own wishlist also needs your collection to be synced, because the keys that stop anyone else changing your shared list are kept with it. That also lets any of your devices keep the shared list up to date.
 - **Friends' codes follow you across devices** when your collection is synced. Without sync they stay on that device, and move into the collection if you start syncing.
+- **Wanted by uses what is already on the device:** the last copy of each friend's list. It fetches nothing, so it works offline and is as new as the last time you opened that list. A friend who has stopped sharing is never named.
 - **Offline:** the last copy of each friend's list is kept on the device and shown with the date, and a note says it could not be updated. A friend who has stopped sharing leaves nothing of their list behind.
 - **On iPhone,** a link tapped in Messages opens in Safari, not the app on your Home Screen, which has its own storage. Copy the link and paste it under **Friends > +** in the app instead.
 - **How it is kept private:** your shared list is encrypted on your device with a key made from its code, so the database holds only scrambled bytes. To let friends read but not write, with no accounts, a change has to present a one-time key that only your devices can make; see `firestore.rules`.

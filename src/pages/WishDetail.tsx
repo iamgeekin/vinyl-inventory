@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { Cover } from '../components/Cover';
 import { DetailLayout } from '../components/DetailLayout';
+import { WantedBySection } from '../components/friends/WantedBy';
 import { HeartFillIcon } from '../components/Icons';
 import { BackButton } from '../components/NavBar';
 import { ShareButton } from '../components/ShareButton';
@@ -8,6 +9,7 @@ import { Tracklist } from '../components/Tracklist';
 import { useWishActions } from '../components/wishlist/WishActions';
 import { formatMoney } from '../data/stats';
 import { lookingFor, PRIORITY_LABELS } from '../data/wishlist';
+import { releaseOfRecord } from '../friends/wanted';
 import { discogsUrl } from '../share/share';
 import { useApp } from '../state/AppContext';
 import { useCoverTheme } from '../theme/ThemeContext';
@@ -85,6 +87,8 @@ export function WishDetail() {
         <div><dt>Priority</dt><dd>{PRIORITY_LABELS[wish.priority]}</dd></div>
         <div><dt>Added</dt><dd>{new Date(wish.addedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</dd></div>
       </dl>
+
+      <WantedBySection release={releaseOfRecord(record)} />
 
       {wish.note && (
         <section className="side">
