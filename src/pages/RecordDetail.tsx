@@ -4,11 +4,13 @@ import { discColor, grooves } from '../components/colors';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Cover } from '../components/Cover';
 import { DetailLayout } from '../components/DetailLayout';
+import { WantedBySection } from '../components/friends/WantedBy';
 import { TurntableIcon } from '../components/Icons';
 import { BackButton } from '../components/NavBar';
 import { ShareButton } from '../components/ShareButton';
 import { Tracklist } from '../components/Tracklist';
 import { formatDate, formatMoney } from '../data/stats';
+import { releaseOfRecord } from '../friends/wanted';
 import { useOriginalYear } from '../lookup/useOriginalYear';
 import { useApp } from '../state/AppContext';
 import { writeShelfState } from '../state/shelfState';
@@ -106,6 +108,8 @@ export function RecordDetail() {
         <div><dt>Bought</dt><dd>{formatDate(purchase.date)}</dd></div>
         <div><dt>Media / sleeve</dt><dd>{grades.some(Boolean) ? grades.map((g) => g || '—').join(' / ') : '—'}</dd></div>
       </dl>
+
+      <WantedBySection release={releaseOfRecord(record)} />
 
       {record.tracklist.length > 0 ? (
         // A new key for each record stops one record's clip carrying over to the next.
