@@ -242,6 +242,22 @@ The side that plays comes from the record's tracklist, which groups tracks into 
 
 **Speed 1× / 30×** plays the side thirty times faster, so that you can watch the arm travel and see the side end. Sound is off at 30×, because a clip cannot keep up, and comes back at 1×. Both ways of holding the phone work. The arm can also be used from the keyboard: Tab to it, then Enter drops or lifts the needle, and the left and right arrows move along the side. With reduced motion turned on in the phone's settings, the platter stays still.
 
+## Surprise me
+
+When you cannot decide what to play, **Surprise me** at the start of the shelf's chip row chooses for you. It is a slot machine with three reels, and each reel shows one third of a cover, side by side.
+
+1. **Pull the lever.** Press **Pull the lever**, or tap the knob beside the reels, which swings down. The reels start turning, each showing a blur of sleeves.
+2. **Wait for the stops.** The reels stop one after another, left to right, and a lamp lights above each one as it does. When the last stops, the three thirds sit together as one whole cover, which takes on the colours of the record, and the page says **Tonight's record**.
+3. **Play it, or pull again.** **Play it** opens that record's turntable (see **Turntable**). **Pull again** spins once more.
+
+The record is chosen before the reels move, with every record in the pool equally likely. The reels are then dealt a short loop of sleeves from the pool, ending on it, so the picture is a show for the choice and does not decide it. The record chosen last time is left out of the next pull, so that **Pull again** always gives something new, unless the pool holds only one record.
+
+The picker at the top right narrows the pool to one genre, with the number of records in each. Only records you own are in it; the wishlist is not. With no records, the page points to **Add a record**.
+
+With reduced motion turned on in the phone's settings, the reels do not turn: the answer simply appears. The knob is only for fingers, so **Pull the lever** is the control to use with a keyboard or a screen reader, which is told which record came up. Held sideways, the reels sit on the left and the record's details on the right. The shelf's chip row is not shown sideways, but the page at `#/surprise` works there.
+
+The choosing and the reels' motion are in `src/randomizer`, with tests in `tests/randomizer.test.ts`.
+
 ## Where data lives
 
 ```
@@ -330,6 +346,7 @@ A record's page has a sideways layout too, under the same condition. The back bu
 | `src/friends` | Sharing your wishlist and following friends': codes, encryption, the shared copy, storage and its screens' state |
 | `src/preview` | Matching and playing track previews |
 | `src/turntable` | The turntable's geometry, the side it plays and what it says about the sound, and the dragging and spinning |
+| `src/randomizer` | Surprise me: picking a record fairly, dealing the three reels, and how they turn and stop |
 | `src/scan` | Barcode camera, text reading, artwork and thumbnails |
 | `src/search` | Collection search |
 | `src/share` | Discogs links and the share sheet |
