@@ -19,6 +19,7 @@ import { Search } from './pages/Search';
 import { Settings } from './pages/Settings';
 import { Shelf } from './pages/Shelf';
 import { Stats } from './pages/Stats';
+import { Surprise } from './pages/Surprise';
 import { Turntable } from './pages/Turntable';
 import { WishDetail } from './pages/WishDetail';
 import { Wishlist } from './pages/Wishlist';
@@ -26,9 +27,9 @@ import { AppProvider, useApp } from './state/AppContext';
 import { useTheme } from './theme/ThemeContext';
 import { PHONE_LANDSCAPE, useMediaQuery } from './theme/useMediaQuery';
 
-/** How a newly opened screen arrives: from the side, or up from below for a form. */
+/** How a newly opened screen arrives: from the side, or up from below for a form or the surprise machine. */
 function entrance(pathname: string): string {
-  if (pathname === '/new' || pathname.endsWith('/edit')) return 'sheet';
+  if (pathname === '/new' || pathname.endsWith('/edit') || pathname === '/surprise') return 'sheet';
   return /^\/(record\/|wish\/|friend\/|settings|discogs)/.test(pathname) ? 'push' : '';
 }
 
@@ -39,9 +40,9 @@ function Layout() {
   const { error, clearError, records, settings, settingsReady } = useApp();
   const { setAppearance } = useTheme();
   const sideways = useMediaQuery(PHONE_LANDSCAPE);
-  // The record page, the form, the sideways shelf and a sideways wish page use the full height.
+  // The record page, the form, the surprise machine, the sideways shelf and a sideways wish page use the full height.
   const showTabs =
-    !/^\/(new|record\/)/.test(pathname) &&
+    !/^\/(new|record\/|surprise)/.test(pathname) &&
     !(sideways && ((pathname === '/' && records.length > 0) || pathname.startsWith('/wish/') || /^\/friend\/[^/]+\/wish\//.test(pathname)));
 
   useEffect(() => {
@@ -76,6 +77,7 @@ function Layout() {
             <Route path="/record/:id/edit" element={<EditRecord />} />
             <Route path="/record/:id/play" element={<Turntable />} />
             <Route path="/stats" element={<Stats />} />
+            <Route path="/surprise" element={<Surprise />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/discogs" element={<Discogs />} />
             <Route path="/discogs/import" element={<DiscogsImport />} />

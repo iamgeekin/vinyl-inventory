@@ -65,6 +65,9 @@ export const GearIcon = icon(
   </>,
 );
 export const BackIcon = icon(<path d="M14.500 5l-7 7 7 7" />, 2.4);
+export const CloseIcon = icon(<path d="M6 6l12 12M18 6L6 18" />, 2.4);
+/** Two arrows crossing, as on a shuffle button. */
+export const ShuffleIcon = icon(<path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />, 2);
 export const SunIcon = icon(
   <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19" /></>,
 );

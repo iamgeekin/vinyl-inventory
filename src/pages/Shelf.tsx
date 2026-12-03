@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { GearIcon } from '../components/Icons';
+import { GearIcon, ShuffleIcon } from '../components/Icons';
 import { ModeButton } from '../components/ModeButton';
 import { LargeTitle } from '../components/NavBar';
 import { CoverShelf } from '../components/shelf/CoverShelf';
@@ -70,6 +70,11 @@ export function Shelf() {
       />
 
       <div className="chips">
+        {records.length > 0 && (
+          <Link className="chip surprise-chip" to="/surprise">
+            <ShuffleIcon /> Surprise me
+          </Link>
+        )}
         <div className="segmented" role="group" aria-label="Shelf view">
           {(['spines', 'covers'] as const).map((v) => (
             <button
