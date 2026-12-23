@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { formatMoney } from '../../data/stats';
 import { discogsMarket, singaporeSearches, usdRate, type Market } from '../../lookup/market';
 import { useApp } from '../../state/AppContext';
+import { SingaporeShops } from './SingaporeShops';
 
 interface Props {
   artist: string;
@@ -20,7 +21,7 @@ interface Result {
   rate: number | null;
 }
 
-/** The lowest asking price on Discogs, and where to look in Singapore. */
+/** The lowest asking price on Discogs, and what Singapore shops charge. */
 export function PriceCheck({ artist, title, releaseId, limit, auto = false }: Props) {
   const { settings } = useApp();
   const currency = limit?.currency ?? settings.currency;
@@ -92,7 +93,8 @@ export function PriceCheck({ artist, title, releaseId, limit, auto = false }: Pr
         )}
       </div>
       {error && <button type="button" className="button" onClick={load}>Try again</button>}
-      <p className="small">Search Singapore prices</p>
+      <SingaporeShops artist={artist} title={title} limit={limit} />
+      <p className="small">Search elsewhere in Singapore</p>
       <div className="price-links">
         {singaporeSearches(artist, title).map((s) => (
           <a key={s.name} className="chip" href={s.url} target="_blank" rel="noreferrer">{s.name}</a>

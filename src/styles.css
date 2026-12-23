@@ -269,6 +269,10 @@ mark { background: transparent; color: var(--accent); }
 .price-links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .price-links > a { display: inline-flex; align-items: center; background: var(--bg); text-decoration: none; }
 .price-below { padding: 0 0.75rem 0.75rem; }
+.price-offers { display: flex; flex-direction: column; align-self: stretch; gap: 0.5rem; }
+.price-offers a { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.5rem 0.875rem; border-radius: 12px; background: var(--bg); color: var(--text); text-decoration: none; }
+.price-offers a > span { min-width: 0; overflow-wrap: anywhere; }
+.price-offers a > strong { flex-shrink: 0; }
 /* The row's surface runs on under its price check, so the corners are the item's. */
 .candidates > li { overflow: hidden; background: var(--surface); }
 .candidates > li > div > .result { border-radius: 0; }

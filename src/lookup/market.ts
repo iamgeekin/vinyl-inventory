@@ -40,7 +40,7 @@ export async function usdRate(currency: string, signal?: AbortSignal): Promise<n
   }
 }
 
-/** Searches for an album's price in Singapore, to open in the browser. */
+/** Places whose prices the app cannot read, searched for the album in the browser. */
 export function singaporeSearches(artist: string, title: string): { name: string; url: string }[] {
   const album = `${artist} ${title}`.trim();
   const vinyl = encodeURIComponent(`${album} vinyl`);
@@ -49,7 +49,6 @@ export function singaporeSearches(artist: string, title: string): { name: string
     { name: 'Web search', url: `https://www.google.com/search?q=${vinyl}+price+Singapore&gl=sg` },
     { name: 'Carousell', url: `https://www.carousell.sg/search/${vinyl}` },
     { name: 'Shopee', url: `https://shopee.sg/search?keyword=${vinyl}` },
-    { name: 'Swee Lee', url: `https://www.sweelee.com.sg/search?q=${plain}` },
-    { name: 'The Panic Room', url: `https://thepanicroom.com.sg/search?q=${plain}` },
+    { name: 'Retrophonic', url: `https://www.retrophonicrecords.com/?s=${plain}&post_type=product` },
   ];
 }

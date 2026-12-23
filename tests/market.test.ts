@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ownedMatch, ownedNote } from '../src/data/owned';
 import { emptyRecord, type VinylRecord } from '../src/data/types';
 import { readStats, singaporeSearches } from '../src/lookup/market';
+import { byPrice, offersFrom } from '../src/lookup/sgShops';
 import type { Candidate } from '../src/lookup/types';
 
 const record = (change: Partial<VinylRecord>): VinylRecord => ({ ...emptyRecord(), artist: 'North Pier', title: 'Tidal Charts', ...change });
@@ -37,5 +38,40 @@ describe('market prices', () => {
     const urls = singaporeSearches('AC/DC', 'Back in Black?').map((s) => s.url);
     expect(urls[1]).toBe('https://www.carousell.sg/search/AC%2FDC%20Back%20in%20Black%3F%20vinyl');
     expect(urls.every((u) => new URL(u).protocol === 'https:')).toBe(true);
+  });
+});
+
+const product = (title: string, productType = 'Vinyl', amount = '50.0', availableForSale = true) => ({
+  title, productType, availableForSale, onlineStoreUrl: 'https://shop.example/p', priceRange: { minVariantPrice: { amount, currencyCode: 'SGD' } },
+});
+const titles = (products: ReturnType<typeof product>[], artist: string, title: string) =>
+  offersFrom('Shop', products, artist, title).map((o) => o.title);
+
+describe('Singapore shops', () => {
+  it('keeps the album on vinyl, and nothing else the shop search turns up', () => {
+    const found = [
+      product('Rumours (EU Press) - Fleetwood Mac (Vinyl) (BD)', 'Vinyl Records'),
+      product('Rumours - Fleetwood Mac (CD) (AE)', 'CD Albums'),
+      product('Fleetwood Mac - Greatest Hits LP'),
+      product('Fleetwood Mac Rumours Guitar Picks', 'Guitar Picks'),
+      product('Fleetwood Mac - Rumours [LP, Warner]', 'VINYL'),
+    ];
+    expect(titles(found, 'Fleetwood Mac', 'Rumours')).toEqual([found[0].title, found[4].title]);
+  });
+
+  it('does not take every record by an artist for their self-titled one', () => {
+    const found = [product('Fleetwood Mac - Rumours LP'), product('Fleetwood Mac - Fleetwood Mac LP')];
+    expect(titles(found, 'Fleetwood Mac', 'Fleetwood Mac')).toEqual([found[1].title]);
+  });
+
+  it('matches past a leading "The" and an edition in brackets', () => {
+    expect(titles([product('Beatles - Abbey Road LP')], 'The Beatles', 'Abbey Road (Remastered)')).toHaveLength(1);
+  });
+
+  it('puts what is in stock first, then the cheapest', () => {
+    const offers = offersFrom('Shop', [
+      product('A - B LP', 'Vinyl', '30', false), product('A - B 2LP', 'Vinyl', '60'), product('A - B LP red', 'Vinyl', '40'),
+    ], 'A', 'B');
+    expect(offers.sort(byPrice).map((o) => o.price)).toEqual([40, 60, 30]);
   });
 });
