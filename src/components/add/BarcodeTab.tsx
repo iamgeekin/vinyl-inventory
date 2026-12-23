@@ -2,6 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEven
 import { Link } from 'react-router-dom';
 import { cleanBarcode, hasValidCheckDigit } from '../../lookup/barcode';
 import { lookupBarcode, type LookupResult } from '../../lookup/lookup';
+import { PriceCheck } from '../price/PriceCheck';
+import { ShopCheck } from '../price/ShopCheck';
 import { useApp } from '../../state/AppContext';
 import { useWishResults } from '../wishlist/WishHeart';
 import { WishMatch } from '../wishlist/WishMatch';
@@ -104,13 +106,25 @@ export function BarcodeTab() {
       {result && result.candidates.length > 0 && (
         <>
           <WishMatch candidates={result.candidates} />
+          <ShopCheck key={remembered.code} candidates={result.candidates} />
           <h2 className="section-label">
             {result.candidates.length === 1 ? 'Found 1 pressing' : `Found ${result.candidates.length} pressings. Which is yours?`}
           </h2>
           {!settings.discogsToken && (
             <p className="muted small">Add a free Discogs token in <Link to="/settings">Settings</Link> to see cover pictures here.</p>
           )}
-          <Candidates candidates={result.candidates} onPick={pick} busyKey={busyKey} {...wishlist} />
+          <Candidates
+            candidates={result.candidates}
+            onPick={pick}
+            busyKey={busyKey}
+            {...wishlist}
+            // The one pressing found is already priced above.
+            below={result.candidates.length > 1 ? (c) => c.source === 'discogs' && (
+              <div className="price-below">
+                <PriceCheck artist={c.artist} title={c.title} releaseId={Number(c.id)} />
+              </div>
+            ) : undefined}
+          />
         </>
       )}
       {result && result.candidates.length === 0 && (

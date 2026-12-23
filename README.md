@@ -149,6 +149,13 @@ The switch beside the **Search** title chooses between **Collection** and **Disc
 - **Already owned:** results are marked, and adding one again asks first.
 - Only this app's collection changes. To copy records to your Discogs account, see **Send your collection to Discogs**.
 
+## Price check
+
+- **Where:** a barcode scan checks the price at once. **Check price** is also on Discogs search results, each pressing of a scan that found several, and a record's or wish's page.
+- **Discogs:** the lowest asking price of that release, before shipping, and how many are for sale. It is what a seller asks, not what the record is worth. It is asked for in US dollars and converted to your currency (or the wish's) with the rate from [Frankfurter](https://frankfurter.dev); if no rate can be had, US dollars are shown.
+- **Singapore:** buttons open a web search, Carousell, Shopee, Swee Lee and The Panic Room for the album. The app does not read prices from those sites.
+- **Already owned:** a scan says **In your collection**, or **You have this album** for another pressing, and results under **Add** are marked the same way.
+
 ## Wishlist
 
 A wish is a record you are looking for. It sits on its own **Wishlist** tab, apart from the shelf.

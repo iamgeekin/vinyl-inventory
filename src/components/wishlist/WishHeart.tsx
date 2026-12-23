@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ownedMatch, ownedNote } from '../../data/owned';
 import { matchWish, releaseOf, wishNote } from '../../data/wishlist';
 import type { Candidate } from '../../lookup/types';
 import { useApp } from '../../state/AppContext';
@@ -50,11 +51,11 @@ export function WishHeart({ candidate }: { candidate: Candidate }) {
   );
 }
 
-/** What search results on the Add screen say and offer about the wishlist. */
+/** What search results on the Add screen say about the shelf and wishlist, and offer to do. */
 export function useWishResults() {
-  const { wishes } = useApp();
+  const { records, wishes } = useApp();
   return {
-    note: (c: Candidate) => wishNote(wishes, c),
+    note: (c: Candidate) => [ownedNote(ownedMatch(records, c)), wishNote(wishes, c)].filter(Boolean).join(' · '),
     action: (c: Candidate) => (
       <span className="result-actions">
         <WishHeart candidate={c} />
