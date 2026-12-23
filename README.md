@@ -82,7 +82,7 @@ If the repository has a different name, change `PAGES_BASE` in `vite.config.ts`.
 
 ## Discogs token
 
-Create a personal access token at [discogs.com/settings/developers](https://www.discogs.com/settings/developers) and paste it into the app under **Settings**. It adds cover pictures to search results, raises the request limit and is needed to import your collection or send records to it. Do not put it in this repository.
+Create a personal access token at [discogs.com/settings/developers](https://www.discogs.com/settings/developers) and paste it into the app under **Settings**. It adds cover pictures to search results, raises the request limit and is needed for prices and to import your collection or send records to it. Do not put it in this repository.
 
 ## Import your collection from Discogs
 
@@ -148,6 +148,15 @@ The switch beside the **Search** title chooses between **Collection** and **Disc
 - **Review first:** tap the result itself to open the filled-in form before saving.
 - **Already owned:** results are marked, and adding one again asks first.
 - Only this app's collection changes. To copy records to your Discogs account, see **Send your collection to Discogs**.
+
+## Price check
+
+- **Where:** a barcode scan checks the price at once. **Check price** is also on Discogs search results, each pressing of a scan that found several, and a record's or wish's page.
+- **Discogs:** the lowest asking price of that release, before shipping, and how many are for sale. It needs a [Discogs token](#discogs-token). It is what a seller asks, not what the record is worth. It is asked for in US dollars and converted to your currency (or the wish's) with the rate from [Frankfurter](https://frankfurter.dev); if no rate can be had, US dollars are shown.
+- **Singapore shops:** prices in SGD from Swee Lee, The Panic Room and Tiger Vault, asked through each shop's Shopify storefront search, with no key. Only listings on vinyl that name both the artist and the album are shown, in stock first, then cheapest. A listing may be another pressing, so read its name. Delivery is not included.
+- **Elsewhere:** buttons open a web search, Carousell, Shopee and Retrophonic for the album. The app does not read prices from those.
+- **What is sent:** the artist and album name, to each of the three shops.
+- **Already owned:** a scan says **In your collection**, or **You have this album** for another pressing, and results under **Add** are marked the same way.
 
 ## Wishlist
 

@@ -235,11 +235,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .results section, .candidates { display: flex; flex-direction: column; }
 .section-label { padding: 0 0.875rem 0.375rem; font: 600 0.875rem/1.4 var(--sans); color: var(--muted); }
 .result { position: relative; display: block; flex-shrink: 0; width: 100%; border: 0; background: var(--surface); color: var(--text); text-align: left; text-decoration: none; overflow: hidden; padding: 0; }
-.results .section-label + .result, .results .section-label + .swipe-row, .candidates > li:first-child > .result { border-radius: 16px 16px 0 0; }
-.results section > .result:last-child, .results section > .swipe-row:last-child, .candidates > li:last-child > .result { border-radius: 0 0 16px 16px; }
-.results .section-label + .result:last-child, .results .section-label + .swipe-row:last-child, .candidates > li:only-child > .result { border-radius: 16px; }
+.results .section-label + .result, .results .section-label + .swipe-row, .candidates > li:first-child { border-radius: 16px 16px 0 0; }
+.results section > .result:last-child, .results section > .swipe-row:last-child, .candidates > li:last-child { border-radius: 0 0 16px 16px; }
+.results .section-label + .result:last-child, .results .section-label + .swipe-row:last-child, .candidates > li:only-child { border-radius: 16px; }
 /* A hairline between rows, starting where the words do. */
-.results .result + .result::before, .results .swipe-row + .swipe-row .result::before, .candidates > li + li > .result::before { content: ''; position: absolute; top: 0; left: calc(0.75rem + 68px + 0.875rem); right: 0; border-top: 0.5px solid var(--line-strong); }
+.results .result + .result::before, .results .swipe-row + .swipe-row .result::before, .candidates > li + li > div > .result::before { content: ''; position: absolute; top: 0; left: calc(0.75rem + 68px + 0.875rem); right: 0; border-top: 0.5px solid var(--line-strong); }
 .result:active { background: color-mix(in srgb, var(--surface) 88%, var(--text)); }
 .result-main { display: flex; gap: 0.875rem; align-items: center; padding: 0.75rem; }
 .result-main::after { content: ''; flex-shrink: 0; width: 8px; height: 8px; margin: 0 0.25rem 0 auto; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
@@ -253,7 +253,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 mark { background: transparent; color: var(--accent); }
 
 /* A result with buttons of its own, which take the place of the arrow. */
-.candidates > li.with-action { position: relative; }
+.candidates .with-action { position: relative; }
 .with-action .result-main { padding-right: 4.25rem; }
 .with-action:has(.quick-add) .result-main { min-height: calc(96px + 1.5rem); padding-right: 6.25rem; }
 .with-action .result-main::after { content: none; }
@@ -263,6 +263,19 @@ mark { background: transparent; color: var(--accent); }
 .button.quick-add:not(.primary) { background: var(--bg); color: var(--accent); }
 .round-button.heart { background: var(--bg); }
 .round-button.heart[aria-pressed='true'] { box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+/* ---------- Price check ---------- */
+.price-check { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.price-links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.price-links > a { display: inline-flex; align-items: center; background: var(--bg); text-decoration: none; }
+.price-below { padding: 0 0.75rem 0.75rem; }
+.price-offers { display: flex; flex-direction: column; align-self: stretch; gap: 0.5rem; }
+.price-offers a { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.5rem 0.875rem; border-radius: 12px; background: var(--bg); color: var(--text); text-decoration: none; }
+.price-offers a > span { min-width: 0; overflow-wrap: anywhere; }
+.price-offers a > strong { flex-shrink: 0; }
+/* The row's surface runs on under its price check, so the corners are the item's. */
+.candidates > li { overflow: hidden; background: var(--surface); }
+.candidates > li > div > .result { border-radius: 0; }
 
 /* ---------- Wishlist ---------- */
 .wish-list { display: flex; flex-direction: column; gap: 1.25rem; padding: 0.5rem 1rem 2rem; }

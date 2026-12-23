@@ -4,6 +4,7 @@ import { DetailLayout } from '../components/DetailLayout';
 import { WantedBySection } from '../components/friends/WantedBy';
 import { HeartFillIcon } from '../components/Icons';
 import { BackButton } from '../components/NavBar';
+import { PriceCheck } from '../components/price/PriceCheck';
 import { ShareButton } from '../components/ShareButton';
 import { Tracklist } from '../components/Tracklist';
 import { useWishActions } from '../components/wishlist/WishActions';
@@ -87,6 +88,17 @@ export function WishDetail() {
         <div><dt>Priority</dt><dd>{PRIORITY_LABELS[wish.priority]}</dd></div>
         <div><dt>Added</dt><dd>{new Date(wish.addedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</dd></div>
       </dl>
+
+      <section className="side">
+        <h2>Price check</h2>
+        <PriceCheck
+          key={record.id}
+          artist={record.artist}
+          title={record.title}
+          releaseId={record.links.discogsId}
+          limit={wish.maxPrice === null ? undefined : { max: wish.maxPrice, currency: purchase.currency }}
+        />
+      </section>
 
       <WantedBySection release={releaseOfRecord(record)} />
 

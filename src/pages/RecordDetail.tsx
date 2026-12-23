@@ -7,6 +7,7 @@ import { DetailLayout } from '../components/DetailLayout';
 import { WantedBySection } from '../components/friends/WantedBy';
 import { TurntableIcon } from '../components/Icons';
 import { BackButton } from '../components/NavBar';
+import { PriceCheck } from '../components/price/PriceCheck';
 import { ShareButton } from '../components/ShareButton';
 import { Tracklist } from '../components/Tracklist';
 import { formatDate, formatMoney } from '../data/stats';
@@ -108,6 +109,11 @@ export function RecordDetail() {
         <div><dt>Bought</dt><dd>{formatDate(purchase.date)}</dd></div>
         <div><dt>Media / sleeve</dt><dd>{grades.some(Boolean) ? grades.map((g) => g || '—').join(' / ') : '—'}</dd></div>
       </dl>
+
+      <section className="side">
+        <h2>Price check</h2>
+        <PriceCheck key={record.id} artist={record.artist} title={record.title} releaseId={record.links.discogsId} />
+      </section>
 
       <WantedBySection release={releaseOfRecord(record)} />
 

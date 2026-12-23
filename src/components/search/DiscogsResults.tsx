@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ownedMatch, ownedNote } from '../../data/owned';
 import { matchWish, releaseOf, wishNote } from '../../data/wishlist';
 import { findOwned, searchDiscogs, type LookupResult } from '../../lookup/lookup';
 import type { Candidate } from '../../lookup/types';
@@ -7,6 +8,7 @@ import { useApp } from '../../state/AppContext';
 import { Candidates, candidateKey } from '../add/Candidates';
 import { usePicker } from '../add/usePicker';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { PriceCheck } from '../price/PriceCheck';
 import { useWishActions } from '../wishlist/WishActions';
 import { WishHeart } from '../wishlist/WishHeart';
 import { useQuickAdd } from './useQuickAdd';
@@ -65,11 +67,7 @@ export function DiscogsResults({ query, search }: { query: string; search: Retur
   const ownedBy = (c: Candidate) =>
     findOwned(records, { ...c, links: { discogsId: Number(c.id) } });
 
-  const note = (c: Candidate) => {
-    const owned = ownedBy(c);
-    const have = owned.length && (owned.some((r) => r.links.discogsId === Number(c.id)) ? 'In your collection' : 'You have this album');
-    return [have, wishNote(wishes, c)].filter(Boolean).join(' · ');
-  };
+  const note = (c: Candidate) => [ownedNote(ownedMatch(records, c)), wishNote(wishes, c)].filter(Boolean).join(' · ');
 
   /** Adds a result, which takes an album wanted in any pressing off the wishlist. */
   const addNow = (c: Candidate) => {
@@ -114,6 +112,12 @@ export function DiscogsResults({ query, search }: { query: string; search: Retur
     </span>
   );
 
+  const price = (c: Candidate) => (
+    <div className="price-below">
+      <PriceCheck artist={c.artist} title={c.title} releaseId={Number(c.id)} />
+    </div>
+  );
+
   const failures = candidates.map((c) => status(candidateKey(c)).error).filter(Boolean);
 
   return (
@@ -138,7 +142,7 @@ export function DiscogsResults({ query, search }: { query: string; search: Retur
       {candidates.length > 0 && (
         <section>
           <h2 className="section-label">Discogs releases of “{found!.query}”</h2>
-          <Candidates candidates={candidates} onPick={pick} busyKey={busyKey} note={note} action={action} />
+          <Candidates candidates={candidates} onPick={pick} busyKey={busyKey} note={note} action={action} below={price} />
         </section>
       )}
 
