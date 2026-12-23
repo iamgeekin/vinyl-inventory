@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { formatMoney } from '../../data/stats';
 import { discogsMarket, singaporeSearches, usdRate, type Market } from '../../lookup/market';
 import { useApp } from '../../state/AppContext';
@@ -33,7 +34,8 @@ export function PriceCheck({ artist, title, releaseId, limit, auto = false }: Pr
     const controller = (abort.current = new AbortController());
     setResult(null);
     setError('');
-    if (!releaseId) return;
+    // Discogs gives prices only to someone with a token.
+    if (!releaseId || !settings.discogsToken) return;
     try {
       const [market, rate] = await Promise.all([
         discogsMarket(releaseId, settings.discogsToken, controller.signal),
@@ -64,6 +66,8 @@ export function PriceCheck({ artist, title, releaseId, limit, auto = false }: Pr
       <div role="status">
         {!releaseId ? (
           <p className="muted small">Not linked to a Discogs release, so there is no Discogs price.</p>
+        ) : !settings.discogsToken ? (
+          <p className="muted small">Discogs shows prices only with a token. <Link to="/settings">Add a free one in Settings</Link>.</p>
         ) : error ? (
           <p className="error small">{error}</p>
         ) : !result ? (

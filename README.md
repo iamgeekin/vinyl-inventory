@@ -82,7 +82,7 @@ If the repository has a different name, change `PAGES_BASE` in `vite.config.ts`.
 
 ## Discogs token
 
-Create a personal access token at [discogs.com/settings/developers](https://www.discogs.com/settings/developers) and paste it into the app under **Settings**. It adds cover pictures to search results, raises the request limit and is needed to import your collection or send records to it. Do not put it in this repository.
+Create a personal access token at [discogs.com/settings/developers](https://www.discogs.com/settings/developers) and paste it into the app under **Settings**. It adds cover pictures to search results, raises the request limit and is needed for prices and to import your collection or send records to it. Do not put it in this repository.
 
 ## Import your collection from Discogs
 
@@ -152,7 +152,7 @@ The switch beside the **Search** title chooses between **Collection** and **Disc
 ## Price check
 
 - **Where:** a barcode scan checks the price at once. **Check price** is also on Discogs search results, each pressing of a scan that found several, and a record's or wish's page.
-- **Discogs:** the lowest asking price of that release, before shipping, and how many are for sale. It is what a seller asks, not what the record is worth. It is asked for in US dollars and converted to your currency (or the wish's) with the rate from [Frankfurter](https://frankfurter.dev); if no rate can be had, US dollars are shown.
+- **Discogs:** the lowest asking price of that release, before shipping, and how many are for sale. It needs a [Discogs token](#discogs-token). It is what a seller asks, not what the record is worth. It is asked for in US dollars and converted to your currency (or the wish's) with the rate from [Frankfurter](https://frankfurter.dev); if no rate can be had, US dollars are shown.
 - **Singapore:** buttons open a web search, Carousell, Shopee, Swee Lee and The Panic Room for the album. The app does not read prices from those sites.
 - **Already owned:** a scan says **In your collection**, or **You have this album** for another pressing, and results under **Add** are marked the same way.
 
